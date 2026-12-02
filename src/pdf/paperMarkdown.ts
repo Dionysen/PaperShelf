@@ -1,7 +1,10 @@
+import { parseAndStripFrontMatter } from "./frontMatter";
 import type { ExtractedPage, PaperInfo } from "./extractPdfText";
 
 const CITATION_RE = /\[(\s*\d+(?:\s*[,;–\-]\s*\d+)*\s*)\]/g;
 const REF_SPLIT_RE = /(?:^|\s)(\d+)\.\s+(?=[A-ZÀ-ÖØ-Þ])/g;
+const PAGE_HEADER_RE =
+  /(?:^|\n)(?:Biology|Nature|Science|Cell|PLoS|Frontiers|IEEE|ACM)[^\n]{0,80}\d+\s+of\s+\d+\s*(?=\n|$)/gi;
 
 export function formatPaperMarkdown(options: {
   source: string;
@@ -16,8 +19,11 @@ export function formatPaperMarkdown(options: {
     .join("\n\n");
 
   const { body, references } = splitBodyAndReferences(joined);
-  const linkedBody = linkCitations(body);
   const title = options.info.title?.trim() || guessTitle(body) || "Untitled paper";
+  const front = parseAndStripFrontMatter(body, title);
+  const info = mergePaperInfo(options.info, front);
+
+  const linkedBody = linkCitations(stripRunningHeaders(front.content));
 
   const frontmatter = [
     "---",
@@ -25,10 +31,13 @@ export function formatPaperMarkdown(options: {
     `extractedAt: ${JSON.stringify(options.extractedAt)}`,
     `pages: ${options.total}`,
     `title: ${JSON.stringify(title)}`,
-    options.info.authors ? `authors: ${JSON.stringify(options.info.authors)}` : undefined,
-    options.info.keywords.length > 0
-      ? `keywords: ${JSON.stringify(options.info.keywords)}`
+    info.authors ? `authors: ${JSON.stringify(info.authors)}` : undefined,
+    info.affiliations.length > 0
+      ? `affiliations:\n${info.affiliations.map((item) => `  - ${JSON.stringify(item)}`).join("\n")}`
       : undefined,
+    info.correspondence ? `correspondence: ${JSON.stringify(info.correspondence)}` : undefined,
+    info.simpleSummary ? `simpleSummary: ${JSON.stringify(info.simpleSummary)}` : undefined,
+    info.keywords.length > 0 ? `keywords: ${JSON.stringify(info.keywords)}` : undefined,
     "---",
   ]
     .filter((line): line is string => Boolean(line))
@@ -36,16 +45,30 @@ export function formatPaperMarkdown(options: {
 
   const sections: string[] = [`# ${title}`];
 
-  if (options.info.authors) {
-    sections.push(`**Authors:** ${options.info.authors}`);
+  if (info.authors) {
+    sections.push(`**Authors:** ${info.authors}`);
   }
 
-  if (options.info.keywords.length > 0) {
-    sections.push(`**Keywords:** ${options.info.keywords.join("; ")}`);
+  if (info.affiliations.length > 0) {
+    sections.push(
+      `**Affiliations:**\n${info.affiliations.map((item) => `- ${item}`).join("\n")}`,
+    );
   }
 
-  if (options.info.abstract) {
-    sections.push(`## Abstract\n\n${options.info.abstract}`);
+  if (info.correspondence) {
+    sections.push(`**Correspondence:** ${info.correspondence}`);
+  }
+
+  if (info.keywords.length > 0) {
+    sections.push(`**Keywords:** ${info.keywords.join("; ")}`);
+  }
+
+  if (info.simpleSummary) {
+    sections.push(`## Simple Summary\n\n${info.simpleSummary}`);
+  }
+
+  if (info.abstract) {
+    sections.push(`## Abstract\n\n${info.abstract}`);
   }
 
   sections.push(`## Content\n\n${linkedBody || "_(no text)_"}`);
@@ -57,9 +80,23 @@ export function formatPaperMarkdown(options: {
   return `${frontmatter}\n\n${sections.join("\n\n")}\n`;
 }
 
+function mergePaperInfo(
+  base: PaperInfo,
+  front: ReturnType<typeof parseAndStripFrontMatter>,
+): PaperInfo {
+  return {
+    title: base.title,
+    authors: front.authors ?? base.authors,
+    affiliations: front.affiliations.length > 0 ? front.affiliations : base.affiliations,
+    correspondence: front.correspondence ?? base.correspondence,
+    simpleSummary: front.simpleSummary ?? base.simpleSummary,
+    abstract: base.abstract ?? front.abstract,
+    keywords: base.keywords.length > 0 ? base.keywords : front.keywords,
+  };
+}
+
 export function linkCitations(text: string): string {
   return text.replace(CITATION_RE, (match, inner: string, offset: number, source: string) => {
-    // Already a markdown link: [1](...)
     if (source[offset + match.length] === "(") {
       return match;
     }
@@ -83,7 +120,6 @@ export function linkCitations(text: string): string {
       pieces.push(inner.slice(last));
     }
 
-    // [1] → [1](#ref-1); [6, 7] → [6](#ref-6), [7](#ref-7)
     return pieces.join("").trim();
   });
 }
@@ -137,6 +173,13 @@ function formatReferenceList(references: Array<{ num: number; text: string }>): 
   return references
     .map((entry) => `${entry.num}. <a id="ref-${entry.num}"></a>${entry.text}`)
     .join("\n\n");
+}
+
+function stripRunningHeaders(text: string): string {
+  return text
+    .replace(PAGE_HEADER_RE, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 function guessTitle(body: string): string | undefined {

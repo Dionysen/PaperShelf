@@ -10,9 +10,9 @@ Skeleton (`0.0.1`):
 
 - Activity bar **Library** view (lists `papers/*.pdf`)
 - **Extract Active Paper** / **Extract Paper…**: PDF → `papers/.lit/<name>.md`
-  - title / abstract / keywords from PDF info
-  - paragraph reflow
-  - in-text `[n]` → `[n](#ref-n)` with anchored References list
+  - metadata: title / authors / affiliations / correspondence / simple summary / abstract / keywords
+  - Content starts at `1. Introduction` (front-matter chrome & duplicate abstract/keywords removed)
+  - paragraph reflow; in-text `[n]` → `[n](#ref-n)` with anchored References list
 - Commands (stubs): rename from metadata, translate selection/clipboard
 - Settings: `papershelf.libraryPath`, `papershelf.metadataDir`, `papershelf.renamePattern`
 

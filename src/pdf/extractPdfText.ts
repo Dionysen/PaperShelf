@@ -9,6 +9,9 @@ export interface ExtractedPage {
 export interface PaperInfo {
   title?: string;
   authors?: string;
+  affiliations: string[];
+  correspondence?: string;
+  simpleSummary?: string;
   abstract?: string;
   keywords: string[];
 }
@@ -107,6 +110,9 @@ function normalizePaperInfo(info: Record<string, unknown> | undefined): PaperInf
   return {
     title,
     authors: isPlaceholderAuthor(authorsRaw) ? undefined : authorsRaw,
+    affiliations: [],
+    correspondence: undefined,
+    simpleSummary: undefined,
     abstract,
     keywords,
   };
