@@ -8,7 +8,6 @@ src/**
 **/*.map
 **/*.ts
 !out/**/*.js
-node_modules/**
 .git/**
 *.vsix
 README.md

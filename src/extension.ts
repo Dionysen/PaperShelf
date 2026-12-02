@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { extractText } from "./commands/extractText";
+import { extractActivePaper, extractPaper } from "./commands/extractText";
 import { openPaper } from "./commands/openPaper";
 import { renameFromMetadata } from "./commands/renameFromMetadata";
 import { translateSelection } from "./commands/translateSelection";
@@ -13,7 +13,8 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("papershelf.refreshLibrary", () => libraryProvider.refresh()),
     vscode.commands.registerCommand("papershelf.openPaper", openPaper),
     vscode.commands.registerCommand("papershelf.renameFromMetadata", renameFromMetadata),
-    vscode.commands.registerCommand("papershelf.extractText", extractText),
+    vscode.commands.registerCommand("papershelf.extractActivePaper", extractActivePaper),
+    vscode.commands.registerCommand("papershelf.extractPaper", extractPaper),
     vscode.commands.registerCommand("papershelf.translateSelection", translateSelection),
   );
 }

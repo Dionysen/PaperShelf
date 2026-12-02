@@ -8,8 +8,9 @@ Keeps PDF viewing to a dedicated viewer (e.g. `mathematic.vscode-pdf`). PaperShe
 
 Skeleton (`0.0.1`):
 
-- Activity bar **Library** view (lists `papers/**/*.pdf`)
-- Commands (stubs): refresh, open, rename from metadata, extract text, translate selection/clipboard
+- Activity bar **Library** view (lists `papers/*.pdf`)
+- **Extract Active Paper** / **Extract Paper…**: PDF → `papers/.lit/<name>.md` (page-wise markdown)
+- Commands (stubs): rename from metadata, translate selection/clipboard
 - Settings: `papershelf.libraryPath`, `papershelf.metadataDir`, `papershelf.renamePattern`
 
 ## Develop
