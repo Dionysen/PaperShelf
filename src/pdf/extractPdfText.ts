@@ -1,3 +1,4 @@
+import { extractPdfFigures, type ExtractedFigure } from "./extractPdfFigures";
 import { formatPaperMarkdown } from "./paperMarkdown";
 import { normalizeOutline, type OutlineNode } from "./outline";
 import { reflowPdfText } from "./reflowPdfText";
@@ -22,7 +23,10 @@ export interface ExtractedPdfText {
   pages: ExtractedPage[];
   total: number;
   info: PaperInfo;
+  figures: ExtractedFigure[];
 }
+
+export type { ExtractedFigure };
 
 type PdfWorkerModule = {
   CanvasFactory: new () => unknown;
@@ -39,6 +43,34 @@ type PdfParseCtor = {
       total: number;
       info?: Record<string, unknown>;
       outline?: unknown;
+    }>;
+    getImage(params?: {
+      imageBuffer?: boolean;
+      imageDataUrl?: boolean;
+      imageThreshold?: number;
+    }): Promise<{
+      pages: Array<{
+        pageNumber: number;
+        images: Array<{
+          data?: Uint8Array;
+          width: number;
+          height: number;
+          name?: string;
+        }>;
+      }>;
+    }>;
+    getScreenshot(params?: {
+      partial?: number[];
+      imageBuffer?: boolean;
+      imageDataUrl?: boolean;
+      scale?: number;
+    }): Promise<{
+      pages: Array<{
+        pageNumber: number;
+        width: number;
+        height: number;
+        data?: Uint8Array;
+      }>;
     }>;
     destroy(): Promise<void>;
   };
@@ -68,23 +100,26 @@ function loadPdfRuntime(): { PDFParse: PdfParseCtor; CanvasFactory: new () => un
 }
 
 /**
- * Extract text + document info from a PDF buffer.
+ * Extract text, outline/info, and figures (embedded images + screenshot fallback).
  */
 export async function extractPdfText(data: Uint8Array): Promise<ExtractedPdfText> {
   const { PDFParse, CanvasFactory } = loadPdfRuntime();
   const parser = new PDFParse({ data, CanvasFactory });
   try {
-    // Sequential: pdf-parse worker cannot handle concurrent getText/getInfo on one parser.
+    // Sequential: pdf-parse worker cannot handle concurrent ops on one parser.
     const infoResult = await parser.getInfo();
     const textResult = await parser.getText({ pageJoiner: "" });
+    const pages = textResult.pages.map((page) => ({
+      num: page.num,
+      text: reflowPdfText(page.text),
+    }));
+    const figures = await extractPdfFigures(parser, pages);
 
     return {
-      pages: textResult.pages.map((page) => ({
-        num: page.num,
-        text: reflowPdfText(page.text),
-      })),
+      pages,
       total: textResult.total,
       info: normalizePaperInfo(infoResult.info, infoResult.outline),
+      figures,
     };
   } finally {
     await parser.destroy();
@@ -97,6 +132,14 @@ export function formatExtractedMarkdown(options: {
   pages: ExtractedPage[];
   total: number;
   info: PaperInfo;
+  figures?: Array<{
+    page: number;
+    index: number;
+    source: "embedded" | "screenshot";
+    relPath: string;
+    width: number;
+    height: number;
+  }>;
 }): string {
   return formatPaperMarkdown(options);
 }

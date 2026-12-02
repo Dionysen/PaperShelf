@@ -1,6 +1,12 @@
 import { parseAndStripFrontMatter } from "./frontMatter";
 import type { ExtractedPage, PaperInfo } from "./extractPdfText";
+import {
+  assignFiguresToCaptions,
+  weaveFiguresIntoContent,
+  type FigureAsset,
+} from "./figurePlacement";
 import { formatOutlineAsMarkdown, promoteOutlineHeadings } from "./outline";
+import { mergeReflowedPages } from "./reflowPdfText";
 
 const CITATION_RE = /\[(\s*\d+(?:\s*[,;–\-]\s*\d+)*\s*)\]/g;
 const REF_SPLIT_RE = /(?:^|\s)(\d+)\.\s+(?=[A-ZÀ-ÖØ-Þ])/g;
@@ -13,19 +19,23 @@ export function formatPaperMarkdown(options: {
   pages: ExtractedPage[];
   total: number;
   info: PaperInfo;
+  figures?: FigureAsset[];
 }): string {
-  const joined = options.pages
-    .map((page) => page.text.trim())
-    .filter((text) => text.length > 0)
-    .join("\n\n");
+  const joined = mergeReflowedPages(
+    options.pages.map((page) => page.text.trim()).filter((text) => text.length > 0),
+  );
 
   const { body, references } = splitBodyAndReferences(joined);
   const title = options.info.title?.trim() || guessTitle(body) || "Untitled paper";
   const front = parseAndStripFrontMatter(body, title);
   const info = mergePaperInfo(options.info, front);
 
+  const placements = assignFiguresToCaptions(options.pages, options.figures ?? []);
   const linkedBody = linkCitations(
-    promoteOutlineHeadings(stripRunningHeaders(front.content), info.outline),
+    weaveFiguresIntoContent(
+      promoteOutlineHeadings(stripRunningHeaders(front.content), info.outline),
+      placements,
+    ),
   );
   const outlineMarkdown = formatOutlineAsMarkdown(info.outline);
 

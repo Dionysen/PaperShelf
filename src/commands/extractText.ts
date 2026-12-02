@@ -36,6 +36,7 @@ async function runExtract(uri: vscode.Uri): Promise<void> {
 
   const stem = path.basename(uri.fsPath, path.extname(uri.fsPath));
   const outUri = vscode.Uri.joinPath(metadataUri, `${stem}.md`);
+  const assetsUri = vscode.Uri.joinPath(metadataUri, stem);
 
   await vscode.window.withProgress(
     {
@@ -48,12 +49,29 @@ async function runExtract(uri: vscode.Uri): Promise<void> {
 
         const bytes = await vscode.workspace.fs.readFile(uri);
         const extracted = await extractPdfText(bytes);
+
+        await vscode.workspace.fs.createDirectory(assetsUri);
+        for (const figure of extracted.figures) {
+          await vscode.workspace.fs.writeFile(
+            vscode.Uri.joinPath(assetsUri, figure.fileName),
+            figure.data,
+          );
+        }
+
         const markdown = formatExtractedMarkdown({
           source: vscode.workspace.asRelativePath(uri),
           extractedAt: new Date().toISOString(),
           pages: extracted.pages,
           total: extracted.total,
           info: extracted.info,
+          figures: extracted.figures.map((figure) => ({
+            page: figure.page,
+            index: figure.index,
+            source: figure.source,
+            width: figure.width,
+            height: figure.height,
+            relPath: `${stem}/${figure.fileName}`,
+          })),
         });
 
         await vscode.workspace.fs.writeFile(outUri, Buffer.from(markdown, "utf8"));
@@ -62,15 +80,17 @@ async function runExtract(uri: vscode.Uri): Promise<void> {
         await vscode.window.showTextDocument(doc, { preview: false });
 
         const hasText = extracted.pages.some((page) => page.text.trim().length > 0);
-        if (!hasText) {
+        if (!hasText && extracted.figures.length === 0) {
           void vscode.window.showWarningMessage(
-            "PaperShelf: no extractable text found (scanned/image PDF?).",
+            "PaperShelf: no extractable text or figures found.",
           );
           return;
         }
 
+        const embedded = extracted.figures.filter((figure) => figure.source === "embedded").length;
+        const screenshots = extracted.figures.filter((figure) => figure.source === "screenshot").length;
         void vscode.window.showInformationMessage(
-          `PaperShelf: extracted ${extracted.total} page(s) → ${vscode.workspace.asRelativePath(outUri)}`,
+          `PaperShelf: extracted ${extracted.total} page(s), ${embedded} image(s), ${screenshots} screenshot(s) → ${vscode.workspace.asRelativePath(outUri)}`,
         );
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

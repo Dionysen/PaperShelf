@@ -12,6 +12,7 @@ Skeleton (`0.0.1`):
 - **Extract Active Paper** / **Extract Paper…**: PDF → `papers/.lit/<name>.md`
   - metadata: title / authors / affiliations / correspondence / simple summary / abstract / keywords
   - PDF outline → `## Contents` nested list; matching sections promoted to `##` / `###`
+  - figures: bind `Figure N.` captions to embedded images (screenshot fallback); inline before captions in body
   - front-matter chrome & duplicate abstract/keywords removed
   - paragraph reflow; in-text `[n]` → `[n](#ref-n)` with anchored References list
 - Commands (stubs): rename from metadata, translate selection/clipboard

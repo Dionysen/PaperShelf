@@ -1,3 +1,6 @@
+const RUNNING_HEADER_RE =
+  /^(?:Biology|Nature|Science|Cell|PLoS|Frontiers|IEEE|ACM)\b.{0,80}\d+\s+of\s+\d+\s*$/i;
+
 /**
  * Rebuild paragraph flow from PDF visual lines.
  *
@@ -49,6 +52,84 @@ export function reflowPdfText(text: string): string {
 
   flush();
   return paragraphs.join("\n\n");
+}
+
+/**
+ * Stitch per-page reflowed text across page boundaries.
+ * Continues a paragraph when the previous page ends mid-sentence and the next
+ * page resumes with a lowercase continuation (common PDF page-break artifact).
+ */
+export function mergeReflowedPages(pages: string[]): string {
+  const cleaned = pages
+    .map((page) => stripLeadingRunningHeaders(page.trim()))
+    .filter((page) => page.length > 0);
+
+  if (cleaned.length === 0) {
+    return "";
+  }
+
+  let merged = cleaned[0];
+  for (let i = 1; i < cleaned.length; i += 1) {
+    merged = stitchReflowedPages(merged, cleaned[i]);
+  }
+  return merged;
+}
+
+function stitchReflowedPages(previous: string, next: string): string {
+  const prevParts = previous.split(/\n\n+/);
+  const nextParts = next.split(/\n\n+/);
+  const last = prevParts[prevParts.length - 1]?.trim() ?? "";
+  const first = nextParts[0]?.trim() ?? "";
+
+  if (last && first && shouldMergeAcrossPage(last, first)) {
+    prevParts[prevParts.length - 1] = joinLines(last, first);
+    return [...prevParts, ...nextParts.slice(1)].filter((part) => part.trim().length > 0).join("\n\n");
+  }
+
+  return `${previous}\n\n${next}`;
+}
+
+function shouldMergeAcrossPage(prevParagraph: string, nextParagraph: string): boolean {
+  if (isBlockStart(nextParagraph) || isHeadingOnly(prevParagraph)) {
+    return false;
+  }
+
+  // Captions / bullets should stay separate even after a page break.
+  if (/^(figure|fig\.|table|algorithm|scheme)\b/i.test(nextParagraph) || /^[•·‣▪-]/.test(nextParagraph)) {
+    return false;
+  }
+
+  const prev = prevParagraph.trim();
+  const next = nextParagraph.trim();
+
+  // Hyphenated word split across pages.
+  if (/[A-Za-z]-$/.test(prev) && /^[a-z]/.test(next)) {
+    return true;
+  }
+
+  // Mid-sentence page break: no sentence terminator, next continues in lowercase.
+  if (!endsWithSentenceTerminator(prev) && /^[a-z]/.test(next)) {
+    return true;
+  }
+
+  return false;
+}
+
+function endsWithSentenceTerminator(text: string): boolean {
+  return /[.!?]["'”’)\]]*$/.test(text);
+}
+
+function stripLeadingRunningHeaders(text: string): string {
+  const parts = text
+    .split(/\n\n+/)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+
+  while (parts.length > 0 && RUNNING_HEADER_RE.test(parts[0])) {
+    parts.shift();
+  }
+
+  return parts.join("\n\n");
 }
 
 function medianLineLength(lines: string[]): number {
