@@ -1,0 +1,137 @@
+{
+  "name": "papershelf",
+  "displayName": "PaperShelf",
+  "description": "Manage research papers inside VS Code / Cursor: library, rename, extract, translate.",
+  "version": "0.0.1",
+  "publisher": "papershelf",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "pdf",
+    "paper",
+    "literature",
+    "research",
+    "library"
+  ],
+  "activationEvents": [
+    "onView:papershelf.library"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "papershelf.refreshLibrary",
+        "title": "PaperShelf: Refresh Library",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "papershelf.openPaper",
+        "title": "PaperShelf: Open Paper"
+      },
+      {
+        "command": "papershelf.renameFromMetadata",
+        "title": "PaperShelf: Rename from Metadata"
+      },
+      {
+        "command": "papershelf.extractText",
+        "title": "PaperShelf: Extract Text"
+      },
+      {
+        "command": "papershelf.translateSelection",
+        "title": "PaperShelf: Translate Selection / Clipboard"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "papershelf",
+          "title": "PaperShelf",
+          "icon": "media/papershelf.svg"
+        }
+      ]
+    },
+    "views": {
+      "papershelf": [
+        {
+          "id": "papershelf.library",
+          "name": "Library"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "papershelf.refreshLibrary",
+          "when": "view == papershelf.library",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "papershelf.openPaper",
+          "when": "view == papershelf.library && viewItem == paper",
+          "group": "inline"
+        },
+        {
+          "command": "papershelf.renameFromMetadata",
+          "when": "view == papershelf.library && viewItem == paper",
+          "group": "1_actions"
+        },
+        {
+          "command": "papershelf.extractText",
+          "when": "view == papershelf.library && viewItem == paper",
+          "group": "1_actions"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "papershelf.renameFromMetadata",
+          "when": "resourceExtname == .pdf",
+          "group": "papershelf@1"
+        },
+        {
+          "command": "papershelf.extractText",
+          "when": "resourceExtname == .pdf",
+          "group": "papershelf@2"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "PaperShelf",
+      "properties": {
+        "papershelf.libraryPath": {
+          "type": "string",
+          "default": "papers",
+          "description": "Workspace-relative folder that holds PDF papers."
+        },
+        "papershelf.metadataDir": {
+          "type": "string",
+          "default": "papers/.lit",
+          "description": "Workspace-relative folder for PaperShelf metadata and notes."
+        },
+        "papershelf.renamePattern": {
+          "type": "string",
+          "default": "{author}{year}_{title}",
+          "description": "Filename pattern for rename. Tokens: {author}, {year}, {title}, {doi}."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "tsc -p ./ --noEmit",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/vscode": "^1.95.0",
+    "@vscode/vsce": "^3.3.2",
+    "typescript": "^5.8.2"
+  }
+}

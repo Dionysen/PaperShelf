@@ -1,0 +1,23 @@
+import * as vscode from "vscode";
+import { extractText } from "./commands/extractText";
+import { openPaper } from "./commands/openPaper";
+import { renameFromMetadata } from "./commands/renameFromMetadata";
+import { translateSelection } from "./commands/translateSelection";
+import { PaperLibraryProvider } from "./library/PaperLibraryProvider";
+
+export function activate(context: vscode.ExtensionContext): void {
+  const libraryProvider = new PaperLibraryProvider();
+
+  context.subscriptions.push(
+    vscode.window.registerTreeDataProvider("papershelf.library", libraryProvider),
+    vscode.commands.registerCommand("papershelf.refreshLibrary", () => libraryProvider.refresh()),
+    vscode.commands.registerCommand("papershelf.openPaper", openPaper),
+    vscode.commands.registerCommand("papershelf.renameFromMetadata", renameFromMetadata),
+    vscode.commands.registerCommand("papershelf.extractText", extractText),
+    vscode.commands.registerCommand("papershelf.translateSelection", translateSelection),
+  );
+}
+
+export function deactivate(): void {
+  // no-op
+}
