@@ -51,6 +51,14 @@
       {
         "command": "papershelf.translateSelection",
         "title": "PaperShelf: Translate Selection / Clipboard"
+      },
+      {
+        "command": "papershelf.setTranslateApiKey",
+        "title": "PaperShelf: Set Translate API Key"
+      },
+      {
+        "command": "papershelf.clearTranslateApiKey",
+        "title": "PaperShelf: Clear Translate API Key"
       }
     ],
     "viewsContainers": {
@@ -127,63 +135,94 @@
         }
       ]
     },
-    "configuration": {
-      "title": "PaperShelf",
-      "properties": {
-        "papershelf.libraryPath": {
-          "type": "string",
-          "default": "papers",
-          "description": "Workspace-relative folder that holds PDF papers."
-        },
-        "papershelf.metadataDir": {
-          "type": "string",
-          "default": "papers/.lit",
-          "description": "Workspace-relative folder for PaperShelf metadata and notes."
-        },
-        "papershelf.renamePattern": {
-          "type": "string",
-          "default": "{author}{year}_{title}",
-          "description": "Filename pattern for rename. Tokens: {author}, {year}, {title}, {doi}."
-        },
-        "papershelf.translate.provider": {
-          "type": "string",
-          "enum": ["deepseek", "openai", "custom"],
-          "default": "deepseek",
-          "description": "Translation provider preset. deepseek/openai fill default base URL + model when those settings are empty."
-        },
-        "papershelf.translate.apiBaseUrl": {
-          "type": "string",
-          "default": "",
-          "description": "OpenAI-compatible API base URL. Leave empty to use provider default (DeepSeek: https://api.deepseek.com, OpenAI: https://api.openai.com/v1)."
-        },
-        "papershelf.translate.apiKey": {
-          "type": "string",
-          "default": "",
-          "description": "API key for translation (OpenAI-compatible Bearer token). For DeepSeek, use your DeepSeek API key."
-        },
-        "papershelf.translate.model": {
-          "type": "string",
-          "default": "",
-          "description": "Model id. Leave empty to use provider default (DeepSeek: deepseek-chat, OpenAI: gpt-4o-mini)."
-        },
-        "papershelf.translate.targetLanguage": {
-          "type": "string",
-          "default": "Simplified Chinese",
-          "description": "Target language for translation."
-        },
-        "papershelf.translate.fileSuffix": {
-          "type": "string",
-          "default": "zh",
-          "description": "Suffix for translated markdown files, e.g. paper.zh.md."
-        },
-        "papershelf.translate.chunkChars": {
-          "type": "number",
-          "default": 3500,
-          "minimum": 800,
-          "description": "Max characters per translation chunk."
+    "configuration": [
+      {
+        "id": "papershelf-basic",
+        "title": "PaperShelf Basic",
+        "properties": {
+          "papershelf.libraryPath": {
+            "type": "string",
+            "default": "papers",
+            "description": "Workspace-relative folder that holds PDF papers."
+          },
+          "papershelf.metadataDir": {
+            "type": "string",
+            "default": "papers/.lit",
+            "description": "Workspace-relative folder for PaperShelf metadata and notes."
+          },
+          "papershelf.renamePattern": {
+            "type": "string",
+            "default": "{author}{year}_{title}",
+            "description": "Filename pattern for rename. Tokens: {author}, {year}, {title}, {doi}."
+          }
+        }
+      },
+      {
+        "id": "papershelf-ai",
+        "title": "PaperShelf AI",
+        "properties": {
+          "papershelf.translate.provider": {
+            "type": "string",
+            "enum": ["deepseek", "openai", "custom"],
+            "enumDescriptions": [
+              "DeepSeek (auto endpoint https://api.deepseek.com)",
+              "OpenAI (auto endpoint https://api.openai.com/v1)",
+              "Custom OpenAI-compatible endpoint"
+            ],
+            "default": "deepseek",
+            "markdownDescription": "AI provider. For DeepSeek/OpenAI, API URL is filled automatically. Set API key via command **PaperShelf: Set Translate API Key** (stored securely, not shown in Settings)."
+          },
+          "papershelf.translate.apiBaseUrl": {
+            "type": "string",
+            "default": "",
+            "description": "Custom OpenAI-compatible API base URL.",
+            "when": "config.papershelf.translate.provider == 'custom'"
+          },
+          "papershelf.translate.deepseekModel": {
+            "type": "string",
+            "enum": ["deepseek-chat", "deepseek-flash", "deepseek-reasoner"],
+            "default": "deepseek-chat",
+            "description": "DeepSeek model.",
+            "when": "config.papershelf.translate.provider == 'deepseek'"
+          },
+          "papershelf.translate.openaiModel": {
+            "type": "string",
+            "enum": ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1"],
+            "default": "gpt-4o-mini",
+            "description": "OpenAI model.",
+            "when": "config.papershelf.translate.provider == 'openai'"
+          },
+          "papershelf.translate.customModel": {
+            "type": "string",
+            "default": "",
+            "description": "Model id for custom provider.",
+            "when": "config.papershelf.translate.provider == 'custom'"
+          },
+          "papershelf.translate.targetLanguage": {
+            "type": "string",
+            "enum": [
+              "Simplified Chinese",
+              "Traditional Chinese",
+              "English",
+              "Japanese",
+              "Korean",
+              "French",
+              "German",
+              "Spanish",
+              "Russian"
+            ],
+            "default": "Simplified Chinese",
+            "description": "Target language. Output file suffix is derived automatically (e.g. zh, en, ja)."
+          },
+          "papershelf.translate.chunkChars": {
+            "type": "number",
+            "default": 3500,
+            "minimum": 800,
+            "description": "Max characters per translation chunk."
+          }
         }
       }
-    }
+    ]
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",

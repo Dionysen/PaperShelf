@@ -21,7 +21,7 @@ export async function translateSelection(): Promise<void> {
     return;
   }
 
-  const settings = getTranslateSettings();
+  const settings = await getTranslateSettings();
   if (!settings) {
     return;
   }

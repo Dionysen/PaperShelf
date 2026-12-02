@@ -1,4 +1,6 @@
 import * as vscode from "vscode";
+import { resolveTranslateLanguage } from "./languages";
+import { getTranslateApiKey } from "./secrets";
 
 export type TranslateProvider = "openai" | "deepseek" | "custom";
 
@@ -21,53 +23,69 @@ const PROVIDER_DEFAULTS: Record<
     model: "gpt-4o-mini",
   },
   deepseek: {
-    // Official OpenAI-compatible base; both / and /v1 work.
     apiBaseUrl: "https://api.deepseek.com",
     model: "deepseek-chat",
   },
 };
 
-export function getTranslateSettings(): TranslateSettings | undefined {
+export async function getTranslateSettings(): Promise<TranslateSettings | undefined> {
   const config = vscode.workspace.getConfiguration("papershelf");
   const provider = normalizeProvider(config.get<string>("translate.provider", "deepseek"));
   const defaults = provider === "custom" ? undefined : PROVIDER_DEFAULTS[provider];
 
-  const apiBaseUrl = (
-    config.get<string>("translate.apiBaseUrl", "") ||
-    defaults?.apiBaseUrl ||
-    PROVIDER_DEFAULTS.deepseek.apiBaseUrl
-  ).trim();
-  const apiKey = config.get<string>("translate.apiKey", "").trim();
-  const model = (
-    config.get<string>("translate.model", "") ||
-    defaults?.model ||
-    PROVIDER_DEFAULTS.deepseek.model
-  ).trim();
-  const targetLanguage = config.get<string>("translate.targetLanguage", "Simplified Chinese").trim();
-  const fileSuffix = config.get<string>("translate.fileSuffix", "zh").trim() || "zh";
-  const chunkChars = config.get<number>("translate.chunkChars", 3500);
-
+  const apiKey = await getTranslateApiKey();
   if (!apiKey) {
-    void vscode.window.showWarningMessage(
-      "PaperShelf: set papershelf.translate.apiKey before translating.",
+    const setKey = "Set API Key";
+    const choice = await vscode.window.showWarningMessage(
+      "PaperShelf: translate API key is not set.",
+      setKey,
     );
+    if (choice === setKey) {
+      await vscode.commands.executeCommand("papershelf.setTranslateApiKey");
+    }
     return undefined;
+  }
+
+  let apiBaseUrl = "";
+  let model = "";
+
+  if (provider === "deepseek") {
+    apiBaseUrl = PROVIDER_DEFAULTS.deepseek.apiBaseUrl;
+    model = config.get<string>("translate.deepseekModel", PROVIDER_DEFAULTS.deepseek.model).trim();
+  } else if (provider === "openai") {
+    apiBaseUrl = PROVIDER_DEFAULTS.openai.apiBaseUrl;
+    model = config.get<string>("translate.openaiModel", PROVIDER_DEFAULTS.openai.model).trim();
+  } else {
+    apiBaseUrl = config.get<string>("translate.apiBaseUrl", "").trim();
+    model = config.get<string>("translate.customModel", "").trim();
+  }
+
+  if (!apiBaseUrl) {
+    apiBaseUrl = defaults?.apiBaseUrl ?? "";
+  }
+  if (!model) {
+    model = defaults?.model ?? "";
   }
 
   if (!apiBaseUrl || !model) {
     void vscode.window.showWarningMessage(
-      "PaperShelf: translate.apiBaseUrl / translate.model are required (or choose provider deepseek/openai).",
+      provider === "custom"
+        ? "PaperShelf: custom provider requires API Base URL and Model."
+        : "PaperShelf: translate model is missing.",
     );
     return undefined;
   }
+
+  const language = resolveTranslateLanguage(config.get<string>("translate.targetLanguage"));
+  const chunkChars = config.get<number>("translate.chunkChars", 3500);
 
   return {
     provider,
     apiBaseUrl: normalizeApiBaseUrl(apiBaseUrl, provider),
     apiKey,
     model,
-    targetLanguage: targetLanguage || "Simplified Chinese",
-    fileSuffix,
+    targetLanguage: language.promptName,
+    fileSuffix: language.fileSuffix,
     chunkChars: Number.isFinite(chunkChars) && chunkChars >= 800 ? chunkChars : 3500,
   };
 }
@@ -80,21 +98,15 @@ function normalizeProvider(value: string | undefined): TranslateProvider {
   return "deepseek";
 }
 
-/**
- * Accept common DeepSeek/OpenAI base forms:
- * - https://api.deepseek.com
- * - https://api.deepseek.com/v1
- * - https://api.openai.com/v1
- */
 export function normalizeApiBaseUrl(apiBaseUrl: string, provider: TranslateProvider): string {
   let base = apiBaseUrl.trim().replace(/\/+$/, "");
   base = base.replace(/\/chat\/completions$/i, "");
 
   if (provider === "deepseek" || /api\.deepseek\.com/i.test(base)) {
-    // Prefer the documented root; /v1 is also fine and kept if user set it.
     if (/^https?:\/\/api\.deepseek\.com$/i.test(base)) {
       return base;
     }
+    // Users sometimes paste /v1; keep it, DeepSeek accepts both.
   }
 
   return base;
@@ -105,12 +117,12 @@ export function resolveChatCompletionsUrl(apiBaseUrl: string): string {
   if (/\/chat\/completions$/i.test(base)) {
     return base;
   }
-  // OpenAI style: .../v1 + /chat/completions
-  // DeepSeek style: https://api.deepseek.com + /chat/completions
   return `${base}/chat/completions`;
 }
 
-export function isDeepSeekEndpoint(settings: Pick<TranslateSettings, "provider" | "apiBaseUrl" | "model">): boolean {
+export function isDeepSeekEndpoint(
+  settings: Pick<TranslateSettings, "provider" | "apiBaseUrl" | "model">,
+): boolean {
   return (
     settings.provider === "deepseek" ||
     /api\.deepseek\.com/i.test(settings.apiBaseUrl) ||
