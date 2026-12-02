@@ -53,6 +53,7 @@ async function runExtract(uri: vscode.Uri): Promise<void> {
           extractedAt: new Date().toISOString(),
           pages: extracted.pages,
           total: extracted.total,
+          info: extracted.info,
         });
 
         await vscode.workspace.fs.writeFile(outUri, Buffer.from(markdown, "utf8"));

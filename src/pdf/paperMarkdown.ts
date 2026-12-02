@@ -1,0 +1,148 @@
+import type { ExtractedPage, PaperInfo } from "./extractPdfText";
+
+const CITATION_RE = /\[(\s*\d+(?:\s*[,;–\-]\s*\d+)*\s*)\]/g;
+const REF_SPLIT_RE = /(?:^|\s)(\d+)\.\s+(?=[A-ZÀ-ÖØ-Þ])/g;
+
+export function formatPaperMarkdown(options: {
+  source: string;
+  extractedAt: string;
+  pages: ExtractedPage[];
+  total: number;
+  info: PaperInfo;
+}): string {
+  const joined = options.pages
+    .map((page) => page.text.trim())
+    .filter((text) => text.length > 0)
+    .join("\n\n");
+
+  const { body, references } = splitBodyAndReferences(joined);
+  const linkedBody = linkCitations(body);
+  const title = options.info.title?.trim() || guessTitle(body) || "Untitled paper";
+
+  const frontmatter = [
+    "---",
+    `source: ${JSON.stringify(options.source)}`,
+    `extractedAt: ${JSON.stringify(options.extractedAt)}`,
+    `pages: ${options.total}`,
+    `title: ${JSON.stringify(title)}`,
+    options.info.authors ? `authors: ${JSON.stringify(options.info.authors)}` : undefined,
+    options.info.keywords.length > 0
+      ? `keywords: ${JSON.stringify(options.info.keywords)}`
+      : undefined,
+    "---",
+  ]
+    .filter((line): line is string => Boolean(line))
+    .join("\n");
+
+  const sections: string[] = [`# ${title}`];
+
+  if (options.info.authors) {
+    sections.push(`**Authors:** ${options.info.authors}`);
+  }
+
+  if (options.info.keywords.length > 0) {
+    sections.push(`**Keywords:** ${options.info.keywords.join("; ")}`);
+  }
+
+  if (options.info.abstract) {
+    sections.push(`## Abstract\n\n${options.info.abstract}`);
+  }
+
+  sections.push(`## Content\n\n${linkedBody || "_(no text)_"}`);
+
+  if (references.length > 0) {
+    sections.push(`## References\n\n${formatReferenceList(references)}`);
+  }
+
+  return `${frontmatter}\n\n${sections.join("\n\n")}\n`;
+}
+
+export function linkCitations(text: string): string {
+  return text.replace(CITATION_RE, (match, inner: string, offset: number, source: string) => {
+    // Already a markdown link: [1](...)
+    if (source[offset + match.length] === "(") {
+      return match;
+    }
+
+    const pieces: string[] = [];
+    let last = 0;
+    const tokenRe = /(\d+)|([,;–\-]+\s*|\s+)/g;
+    let token: RegExpExecArray | null;
+    while ((token = tokenRe.exec(inner)) !== null) {
+      if (token.index > last) {
+        pieces.push(inner.slice(last, token.index));
+      }
+      if (token[1]) {
+        pieces.push(`[${token[1]}](#ref-${token[1]})`);
+      } else if (token[2]) {
+        pieces.push(token[2]);
+      }
+      last = token.index + token[0].length;
+    }
+    if (last < inner.length) {
+      pieces.push(inner.slice(last));
+    }
+
+    // [1] → [1](#ref-1); [6, 7] → [6](#ref-6), [7](#ref-7)
+    return pieces.join("").trim();
+  });
+}
+
+export function splitBodyAndReferences(text: string): {
+  body: string;
+  references: Array<{ num: number; text: string }>;
+} {
+  const match = text.match(/(?:^|\n)(References|Bibliography|Literature Cited)\s*(?:\n|$)/i);
+  if (!match || match.index === undefined) {
+    return { body: text, references: [] };
+  }
+
+  const headingStart = match.index + (match[0].startsWith("\n") ? 1 : 0);
+  const body = text.slice(0, headingStart).trim();
+  const refsBlock = text.slice(headingStart + match[1].length).trim();
+  return { body, references: parseReferenceEntries(refsBlock) };
+}
+
+export function parseReferenceEntries(refsBlock: string): Array<{ num: number; text: string }> {
+  const flattened = refsBlock.replace(/\s+/g, " ").trim();
+  if (!flattened) {
+    return [];
+  }
+
+  const matches = [...flattened.matchAll(REF_SPLIT_RE)];
+  if (matches.length === 0) {
+    return [];
+  }
+
+  const entries: Array<{ num: number; text: string }> = [];
+  for (let i = 0; i < matches.length; i += 1) {
+    const current = matches[i];
+    const num = Number(current[1]);
+    const start = (current.index ?? 0) + current[0].length;
+    const end = i + 1 < matches.length ? (matches[i + 1].index ?? flattened.length) : flattened.length;
+    const text = flattened
+      .slice(start, end)
+      .replace(/\s*\[(?:CrossRef|PubMed|Google Scholar|Web of Science)\]\s*/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (Number.isFinite(num) && text.length > 0) {
+      entries.push({ num, text });
+    }
+  }
+
+  return entries;
+}
+
+function formatReferenceList(references: Array<{ num: number; text: string }>): string {
+  return references
+    .map((entry) => `${entry.num}. <a id="ref-${entry.num}"></a>${entry.text}`)
+    .join("\n\n");
+}
+
+function guessTitle(body: string): string | undefined {
+  const line = body
+    .split(/\n+/)
+    .map((part) => part.trim())
+    .find((part) => part.length >= 20 && part.length <= 200 && !/^(abstract|keywords)\b/i.test(part));
+  return line;
+}

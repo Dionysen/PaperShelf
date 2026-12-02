@@ -1,11 +1,22 @@
+import { formatPaperMarkdown } from "./paperMarkdown";
+import { reflowPdfText } from "./reflowPdfText";
+
 export interface ExtractedPage {
   num: number;
   text: string;
 }
 
+export interface PaperInfo {
+  title?: string;
+  authors?: string;
+  abstract?: string;
+  keywords: string[];
+}
+
 export interface ExtractedPdfText {
   pages: ExtractedPage[];
   total: number;
+  info: PaperInfo;
 }
 
 type PdfWorkerModule = {
@@ -15,7 +26,14 @@ type PdfWorkerModule = {
 
 type PdfParseCtor = {
   new (options: { data: Uint8Array; CanvasFactory: unknown }): {
-    getText(): Promise<{ pages: Array<{ num: number; text: string }>; total: number }>;
+    getText(params?: { pageJoiner?: string }): Promise<{
+      pages: Array<{ num: number; text: string }>;
+      total: number;
+    }>;
+    getInfo(): Promise<{
+      total: number;
+      info?: Record<string, unknown>;
+    }>;
     destroy(): Promise<void>;
   };
   setWorker(workerSrc?: string): string;
@@ -44,17 +62,23 @@ function loadPdfRuntime(): { PDFParse: PdfParseCtor; CanvasFactory: new () => un
 }
 
 /**
- * Extract text from a PDF buffer.
- * Loads `pdf-parse/worker` before `pdf-parse` so Electron/Cursor hosts get DOMMatrix + workerSrc.
+ * Extract text + document info from a PDF buffer.
  */
 export async function extractPdfText(data: Uint8Array): Promise<ExtractedPdfText> {
   const { PDFParse, CanvasFactory } = loadPdfRuntime();
   const parser = new PDFParse({ data, CanvasFactory });
   try {
-    const result = await parser.getText();
+    // Sequential: pdf-parse worker cannot handle concurrent getText/getInfo on one parser.
+    const infoResult = await parser.getInfo();
+    const textResult = await parser.getText({ pageJoiner: "" });
+
     return {
-      pages: result.pages.map((page) => ({ num: page.num, text: page.text })),
-      total: result.total,
+      pages: textResult.pages.map((page) => ({
+        num: page.num,
+        text: reflowPdfText(page.text),
+      })),
+      total: textResult.total,
+      info: normalizePaperInfo(infoResult.info),
     };
   } finally {
     await parser.destroy();
@@ -66,24 +90,39 @@ export function formatExtractedMarkdown(options: {
   extractedAt: string;
   pages: ExtractedPage[];
   total: number;
+  info: PaperInfo;
 }): string {
-  const frontmatter = [
-    "---",
-    `source: ${JSON.stringify(options.source)}`,
-    `extractedAt: ${JSON.stringify(options.extractedAt)}`,
-    `pages: ${options.total}`,
-    "---",
-  ].join("\n");
+  return formatPaperMarkdown(options);
+}
 
-  const body =
-    options.pages.length === 0
-      ? "_(no pages)_"
-      : options.pages
-          .map((page) => {
-            const text = page.text.trim();
-            return `## Page ${page.num}\n\n${text.length > 0 ? text : "_(no text)_"}`;
-          })
-          .join("\n\n");
+function normalizePaperInfo(info: Record<string, unknown> | undefined): PaperInfo {
+  const title = asCleanString(info?.Title);
+  const authorsRaw = asCleanString(info?.Author);
+  const abstract = asCleanString(info?.Subject);
+  const keywords = asCleanString(info?.Keywords)
+    ?.split(/[;|]/)
+    .map((part) => part.trim())
+    .filter(Boolean) ?? [];
 
-  return `${frontmatter}\n\n${body}\n`;
+  return {
+    title,
+    authors: isPlaceholderAuthor(authorsRaw) ? undefined : authorsRaw,
+    abstract,
+    keywords,
+  };
+}
+
+function asCleanString(value: unknown): string | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  const trimmed = value.replace(/\s+/g, " ").trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function isPlaceholderAuthor(authors: string | undefined): boolean {
+  if (!authors) {
+    return true;
+  }
+  return /firstname\s+lastname/i.test(authors);
 }
