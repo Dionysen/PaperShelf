@@ -15,8 +15,10 @@ Skeleton (`0.0.1`):
   - figures: bind `Figure N.` captions to embedded images (screenshot fallback); inline before captions in body
   - front-matter chrome & duplicate abstract/keywords removed
   - paragraph reflow; in-text `[n]` → `[n](#ref-n)` with anchored References list
-- Commands (stubs): rename from metadata, translate selection/clipboard
-- Settings: `papershelf.libraryPath`, `papershelf.metadataDir`, `papershelf.renamePattern`
+- **Translate Markdown**: extracted `.md` → `.zh.md` via OpenAI-compatible API (DeepSeek / OpenAI / custom)
+- **Translate Selection / Clipboard**: quick selection translate to a new markdown buffer
+- Commands (stubs): rename from metadata
+- Settings: library/metadata/rename + `papershelf.translate.*` (default provider: `deepseek`)
 
 ## Develop
 

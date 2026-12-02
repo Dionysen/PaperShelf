@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { extractActivePaper, extractPaper } from "./commands/extractText";
 import { openPaper } from "./commands/openPaper";
 import { renameFromMetadata } from "./commands/renameFromMetadata";
+import { translateMarkdown } from "./commands/translateMarkdown";
 import { translateSelection } from "./commands/translateSelection";
 import { PaperLibraryProvider } from "./library/PaperLibraryProvider";
 
@@ -15,6 +16,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("papershelf.renameFromMetadata", renameFromMetadata),
     vscode.commands.registerCommand("papershelf.extractActivePaper", extractActivePaper),
     vscode.commands.registerCommand("papershelf.extractPaper", extractPaper),
+    vscode.commands.registerCommand("papershelf.translateMarkdown", translateMarkdown),
     vscode.commands.registerCommand("papershelf.translateSelection", translateSelection),
   );
 }

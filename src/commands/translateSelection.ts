@@ -1,8 +1,9 @@
 import * as vscode from "vscode";
+import { translateMarkdownChunk } from "../translate/openaiCompatible";
+import { getTranslateSettings } from "../translate/settings";
 
 /**
- * Stub: translate editor selection, else clipboard text.
- * Full-text / in-PDF selection comes after text extraction & viewer bridge.
+ * Translate editor selection (fallback: clipboard) into a new Markdown buffer.
  */
 export async function translateSelection(): Promise<void> {
   const editor = vscode.window.activeTextEditor;
@@ -20,8 +21,28 @@ export async function translateSelection(): Promise<void> {
     return;
   }
 
-  const preview = source.length > 80 ? `${source.slice(0, 80)}…` : source;
-  void vscode.window.showInformationMessage(
-    `PaperShelf: translate stub (${source.length} chars): ${preview}`,
+  const settings = getTranslateSettings();
+  if (!settings) {
+    return;
+  }
+
+  await vscode.window.withProgress(
+    {
+      location: vscode.ProgressLocation.Notification,
+      title: "PaperShelf: translating selection…",
+    },
+    async () => {
+      try {
+        const translated = await translateMarkdownChunk(source!, settings);
+        const doc = await vscode.workspace.openTextDocument({
+          language: "markdown",
+          content: translated,
+        });
+        await vscode.window.showTextDocument(doc, { preview: false });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        void vscode.window.showErrorMessage(`PaperShelf: translate failed — ${message}`);
+      }
+    },
   );
 }

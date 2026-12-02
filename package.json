@@ -45,6 +45,10 @@
         "title": "PaperShelf: Extract Paper…"
       },
       {
+        "command": "papershelf.translateMarkdown",
+        "title": "PaperShelf: Translate Markdown"
+      },
+      {
         "command": "papershelf.translateSelection",
         "title": "PaperShelf: Translate Selection / Clipboard"
       }
@@ -96,6 +100,11 @@
           "command": "papershelf.extractPaper",
           "when": "resourceExtname == .pdf",
           "group": "papershelf@2"
+        },
+        {
+          "command": "papershelf.translateMarkdown",
+          "when": "resourceExtname == .md",
+          "group": "papershelf@3"
         }
       ],
       "editor/title": [
@@ -103,6 +112,18 @@
           "command": "papershelf.extractActivePaper",
           "when": "resourceExtname == .pdf",
           "group": "navigation"
+        },
+        {
+          "command": "papershelf.translateMarkdown",
+          "when": "resourceExtname == .md",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "papershelf.translateSelection",
+          "when": "editorHasSelection",
+          "group": "papershelf@1"
         }
       ]
     },
@@ -123,6 +144,43 @@
           "type": "string",
           "default": "{author}{year}_{title}",
           "description": "Filename pattern for rename. Tokens: {author}, {year}, {title}, {doi}."
+        },
+        "papershelf.translate.provider": {
+          "type": "string",
+          "enum": ["deepseek", "openai", "custom"],
+          "default": "deepseek",
+          "description": "Translation provider preset. deepseek/openai fill default base URL + model when those settings are empty."
+        },
+        "papershelf.translate.apiBaseUrl": {
+          "type": "string",
+          "default": "",
+          "description": "OpenAI-compatible API base URL. Leave empty to use provider default (DeepSeek: https://api.deepseek.com, OpenAI: https://api.openai.com/v1)."
+        },
+        "papershelf.translate.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "API key for translation (OpenAI-compatible Bearer token). For DeepSeek, use your DeepSeek API key."
+        },
+        "papershelf.translate.model": {
+          "type": "string",
+          "default": "",
+          "description": "Model id. Leave empty to use provider default (DeepSeek: deepseek-chat, OpenAI: gpt-4o-mini)."
+        },
+        "papershelf.translate.targetLanguage": {
+          "type": "string",
+          "default": "Simplified Chinese",
+          "description": "Target language for translation."
+        },
+        "papershelf.translate.fileSuffix": {
+          "type": "string",
+          "default": "zh",
+          "description": "Suffix for translated markdown files, e.g. paper.zh.md."
+        },
+        "papershelf.translate.chunkChars": {
+          "type": "number",
+          "default": 3500,
+          "minimum": 800,
+          "description": "Max characters per translation chunk."
         }
       }
     }
