@@ -72,11 +72,6 @@
       ],
       "view/item/context": [
         {
-          "command": "papershelf.openPaper",
-          "when": "view == papershelf.library && viewItem == paper",
-          "group": "inline"
-        },
-        {
           "command": "papershelf.renameFromMetadata",
           "when": "view == papershelf.library && viewItem == paper",
           "group": "1_actions"
