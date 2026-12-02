@@ -1,5 +1,6 @@
 import { parseAndStripFrontMatter } from "./frontMatter";
 import type { ExtractedPage, PaperInfo } from "./extractPdfText";
+import { formatOutlineAsMarkdown, promoteOutlineHeadings } from "./outline";
 
 const CITATION_RE = /\[(\s*\d+(?:\s*[,;–\-]\s*\d+)*\s*)\]/g;
 const REF_SPLIT_RE = /(?:^|\s)(\d+)\.\s+(?=[A-ZÀ-ÖØ-Þ])/g;
@@ -23,7 +24,10 @@ export function formatPaperMarkdown(options: {
   const front = parseAndStripFrontMatter(body, title);
   const info = mergePaperInfo(options.info, front);
 
-  const linkedBody = linkCitations(stripRunningHeaders(front.content));
+  const linkedBody = linkCitations(
+    promoteOutlineHeadings(stripRunningHeaders(front.content), info.outline),
+  );
+  const outlineMarkdown = formatOutlineAsMarkdown(info.outline);
 
   const frontmatter = [
     "---",
@@ -63,6 +67,10 @@ export function formatPaperMarkdown(options: {
     sections.push(`**Keywords:** ${info.keywords.join("; ")}`);
   }
 
+  if (outlineMarkdown) {
+    sections.push(`## Contents\n\n${outlineMarkdown}`);
+  }
+
   if (info.simpleSummary) {
     sections.push(`## Simple Summary\n\n${info.simpleSummary}`);
   }
@@ -71,7 +79,12 @@ export function formatPaperMarkdown(options: {
     sections.push(`## Abstract\n\n${info.abstract}`);
   }
 
-  sections.push(`## Content\n\n${linkedBody || "_(no text)_"}`);
+  // With outline headings promoted to ##/###, avoid an extra Content wrapper.
+  if (info.outline.length > 0) {
+    sections.push(linkedBody || "_(no text)_");
+  } else {
+    sections.push(`## Content\n\n${linkedBody || "_(no text)_"}`);
+  }
 
   if (references.length > 0) {
     sections.push(`## References\n\n${formatReferenceList(references)}`);
@@ -92,6 +105,7 @@ function mergePaperInfo(
     simpleSummary: front.simpleSummary ?? base.simpleSummary,
     abstract: base.abstract ?? front.abstract,
     keywords: base.keywords.length > 0 ? base.keywords : front.keywords,
+    outline: base.outline,
   };
 }
 

@@ -1,4 +1,5 @@
 import { formatPaperMarkdown } from "./paperMarkdown";
+import { normalizeOutline, type OutlineNode } from "./outline";
 import { reflowPdfText } from "./reflowPdfText";
 
 export interface ExtractedPage {
@@ -14,6 +15,7 @@ export interface PaperInfo {
   simpleSummary?: string;
   abstract?: string;
   keywords: string[];
+  outline: OutlineNode[];
 }
 
 export interface ExtractedPdfText {
@@ -36,6 +38,7 @@ type PdfParseCtor = {
     getInfo(): Promise<{
       total: number;
       info?: Record<string, unknown>;
+      outline?: unknown;
     }>;
     destroy(): Promise<void>;
   };
@@ -81,7 +84,7 @@ export async function extractPdfText(data: Uint8Array): Promise<ExtractedPdfText
         text: reflowPdfText(page.text),
       })),
       total: textResult.total,
-      info: normalizePaperInfo(infoResult.info),
+      info: normalizePaperInfo(infoResult.info, infoResult.outline),
     };
   } finally {
     await parser.destroy();
@@ -98,7 +101,10 @@ export function formatExtractedMarkdown(options: {
   return formatPaperMarkdown(options);
 }
 
-function normalizePaperInfo(info: Record<string, unknown> | undefined): PaperInfo {
+function normalizePaperInfo(
+  info: Record<string, unknown> | undefined,
+  outline: unknown,
+): PaperInfo {
   const title = asCleanString(info?.Title);
   const authorsRaw = asCleanString(info?.Author);
   const abstract = asCleanString(info?.Subject);
@@ -115,6 +121,7 @@ function normalizePaperInfo(info: Record<string, unknown> | undefined): PaperInf
     simpleSummary: undefined,
     abstract,
     keywords,
+    outline: normalizeOutline(outline),
   };
 }
 
