@@ -15,7 +15,8 @@ export interface PaperManifest {
   displayName: string;
   /** Paper title from extract frontmatter / PDF metadata. */
   title?: string;
-  extract?: typeof EXTRACT_FILE;
+  /** Bundle-relative markdown file for extraction, e.g. "Paper Title.md". */
+  extract?: string;
   assetsDir?: typeof ASSETS_DIR;
   translations?: Record<string, string>;
   extractedAt?: string;
@@ -66,6 +67,44 @@ export async function writeManifest(bundleDir: vscode.Uri, manifest: PaperManife
   const manifestUri = vscode.Uri.joinPath(bundleDir, MANIFEST_FILE);
   const payload = `${JSON.stringify(manifest, null, 2)}\n`;
   await vscode.workspace.fs.writeFile(manifestUri, Buffer.from(payload, "utf8"));
+}
+
+/**
+ * Move bundle storage when the PDF path changes (short id is derived from relative path).
+ */
+export async function relocateBundleForPdfRename(
+  oldPdfUri: vscode.Uri,
+  newPdfUri: vscode.Uri,
+  manifest: PaperManifest,
+): Promise<{ bundleDir: vscode.Uri; manifest: PaperManifest }> {
+  const folder = getWorkspaceFolderFor(newPdfUri);
+  if (!folder) {
+    throw new Error("PDF must belong to a workspace folder.");
+  }
+
+  const oldBundleDir = await getBundleDirForPdf(oldPdfUri);
+  const newBundleDir = await getBundleDirForPdf(newPdfUri);
+  if (!oldBundleDir || !newBundleDir) {
+    throw new Error("Could not resolve bundle directories.");
+  }
+
+  const newRel = pdfRelativePath(newPdfUri);
+  if (!newRel) {
+    throw new Error("Could not resolve new PDF path.");
+  }
+
+  manifest.pdf = newRel;
+  manifest.id = paperShortId(folder, newPdfUri);
+  manifest.displayName = path.basename(newPdfUri.fsPath, path.extname(newPdfUri.fsPath));
+
+  if (oldBundleDir.toString() === newBundleDir.toString()) {
+    await writeManifest(oldBundleDir, manifest);
+    return { bundleDir: oldBundleDir, manifest };
+  }
+
+  await vscode.workspace.fs.rename(oldBundleDir, newBundleDir, { overwrite: false });
+  await writeManifest(newBundleDir, manifest);
+  return { bundleDir: newBundleDir, manifest };
 }
 
 export async function ensureManifest(pdfUri: vscode.Uri): Promise<
@@ -121,17 +160,45 @@ export async function findPdfForDocument(uri: vscode.Uri): Promise<vscode.Uri | 
   return resolvePdfUri(manifest.pdf, folder);
 }
 
-export function getExtractUri(bundleDir: vscode.Uri): vscode.Uri {
-  return vscode.Uri.joinPath(bundleDir, EXTRACT_FILE);
+export function getExtractFileName(manifest?: PaperManifest): string {
+  return manifest?.extract?.trim() || EXTRACT_FILE;
+}
+
+export function getExtractUri(bundleDir: vscode.Uri, manifest?: PaperManifest): vscode.Uri {
+  return vscode.Uri.joinPath(bundleDir, getExtractFileName(manifest));
 }
 
 export function getAssetsUri(bundleDir: vscode.Uri): vscode.Uri {
   return vscode.Uri.joinPath(bundleDir, ASSETS_DIR);
 }
 
-export function getTranslationUri(bundleDir: vscode.Uri, suffix: string): vscode.Uri {
+export function getTranslationFileName(
+  suffix: string,
+  manifest?: PaperManifest,
+  stemFallback?: string,
+): string {
   const clean = suffix.replace(/^\./, "");
-  return vscode.Uri.joinPath(bundleDir, `${clean}.md`);
+  const fromManifest = manifest?.translations?.[clean];
+  if (fromManifest) {
+    return fromManifest;
+  }
+  const stem =
+    (manifest?.extract && path.basename(manifest.extract, path.extname(manifest.extract))) ||
+    stemFallback ||
+    "extract";
+  return `${stem}.${clean}.md`;
+}
+
+export function getTranslationUri(
+  bundleDir: vscode.Uri,
+  suffix: string,
+  manifest?: PaperManifest,
+  stemFallback?: string,
+): vscode.Uri {
+  return vscode.Uri.joinPath(
+    bundleDir,
+    getTranslationFileName(suffix, manifest, stemFallback),
+  );
 }
 
 export async function resolveVariantUri(
@@ -149,14 +216,21 @@ export async function resolveVariantUri(
 
   const manifest = await readManifest(bundleDir);
   if (variant === "extract") {
-    const extractUri = getExtractUri(bundleDir);
-    try {
-      await vscode.workspace.fs.stat(extractUri);
-      return extractUri;
-    } catch {
-      const legacy = await legacyExtractUri(pdfUri);
-      return legacy ?? pdfUri;
+    const candidates = [
+      manifest?.extract,
+      EXTRACT_FILE,
+    ].filter((name): name is string => Boolean(name?.trim()));
+    for (const name of candidates) {
+      const extractUri = vscode.Uri.joinPath(bundleDir, name);
+      try {
+        await vscode.workspace.fs.stat(extractUri);
+        return extractUri;
+      } catch {
+        // try next
+      }
     }
+    const legacy = await legacyExtractUri(pdfUri);
+    return legacy ?? pdfUri;
   }
 
   const fileName = manifest?.translations?.[variant];
@@ -204,12 +278,22 @@ export function parseTitleFromMarkdown(markdown: string): string | undefined {
 }
 
 export async function readTitleFromExtract(bundleDir: vscode.Uri): Promise<string | undefined> {
-  try {
-    const raw = Buffer.from(await vscode.workspace.fs.readFile(getExtractUri(bundleDir))).toString("utf8");
-    return parseTitleFromMarkdown(raw);
-  } catch {
-    return undefined;
+  const manifest = await readManifest(bundleDir);
+  const names = [manifest?.extract, EXTRACT_FILE].filter((name): name is string => Boolean(name?.trim()));
+  for (const name of names) {
+    try {
+      const raw = Buffer.from(
+        await vscode.workspace.fs.readFile(vscode.Uri.joinPath(bundleDir, name)),
+      ).toString("utf8");
+      const title = parseTitleFromMarkdown(raw);
+      if (title) {
+        return title;
+      }
+    } catch {
+      // try next
+    }
   }
+  return undefined;
 }
 
 export async function readTitleFromMarkdownFile(markdownUri: vscode.Uri): Promise<string | undefined> {
@@ -224,11 +308,17 @@ export async function readTitleFromMarkdownFile(markdownUri: vscode.Uri): Promis
 export async function summarizeBundle(bundleDir: vscode.Uri): Promise<BundleSummary> {
   const manifest = await readManifest(bundleDir);
   let hasExtract = false;
-  try {
-    await vscode.workspace.fs.stat(getExtractUri(bundleDir));
-    hasExtract = true;
-  } catch {
-    hasExtract = false;
+  const extractNames = [manifest?.extract, EXTRACT_FILE].filter((name): name is string =>
+    Boolean(name?.trim()),
+  );
+  for (const name of extractNames) {
+    try {
+      await vscode.workspace.fs.stat(vscode.Uri.joinPath(bundleDir, name));
+      hasExtract = true;
+      break;
+    } catch {
+      // try next
+    }
   }
 
   const translationSuffixes: string[] = [];

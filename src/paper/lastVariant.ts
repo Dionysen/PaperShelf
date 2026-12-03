@@ -29,3 +29,14 @@ export async function setLastVariant(pdfUri: vscode.Uri, variant: LastVariantKey
   map[pdfUri.toString()] = variant;
   await writeMap(map);
 }
+
+export async function migrateLastVariant(oldPdfUri: vscode.Uri, newPdfUri: vscode.Uri): Promise<void> {
+  const map = readMap();
+  const key = oldPdfUri.toString();
+  const variant = map[key];
+  if (variant) {
+    map[newPdfUri.toString()] = variant;
+    delete map[key];
+    await writeMap(map);
+  }
+}

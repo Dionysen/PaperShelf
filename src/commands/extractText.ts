@@ -4,12 +4,12 @@ import { PaperItem } from "../library/PaperItem";
 import {
   ASSETS_DIR,
   ensureManifest,
-  EXTRACT_FILE,
   getAssetsUri,
   getExtractUri,
   parseTitleFromMarkdown,
   writeManifest,
 } from "../paper/bundle";
+import { maybeRenamePdfAfterExtract } from "../paper/renamePdfByTitle";
 import { setLastVariant } from "../paper/lastVariant";
 import { extractPdfText, formatExtractedMarkdown } from "../pdf/extractPdfText";
 
@@ -43,9 +43,8 @@ async function runExtract(uri: vscode.Uri): Promise<void> {
     return;
   }
 
-  const { bundleDir, manifest } = bundle;
-  const outUri = getExtractUri(bundleDir);
-  const assetsUri = getAssetsUri(bundleDir);
+  let pdfUri = uri;
+  let { bundleDir, manifest } = bundle;
 
   await vscode.window.withProgress(
     {
@@ -54,10 +53,11 @@ async function runExtract(uri: vscode.Uri): Promise<void> {
     },
     async () => {
       try {
+        const assetsUri = getAssetsUri(bundleDir);
         await vscode.workspace.fs.createDirectory(bundleDir);
         await vscode.workspace.fs.createDirectory(assetsUri);
 
-        const bytes = await vscode.workspace.fs.readFile(uri);
+        const bytes = await vscode.workspace.fs.readFile(pdfUri);
         const extracted = await extractPdfText(bytes);
 
         for (const figure of extracted.figures) {
@@ -68,7 +68,7 @@ async function runExtract(uri: vscode.Uri): Promise<void> {
         }
 
         const markdown = formatExtractedMarkdown({
-          source: vscode.workspace.asRelativePath(uri),
+          source: vscode.workspace.asRelativePath(pdfUri),
           extractedAt: new Date().toISOString(),
           pages: extracted.pages,
           total: extracted.total,
@@ -83,17 +83,31 @@ async function runExtract(uri: vscode.Uri): Promise<void> {
           })),
         });
 
-        await vscode.workspace.fs.writeFile(outUri, Buffer.from(markdown, "utf8"));
+        const title =
+          parseTitleFromMarkdown(markdown) || extracted.info.title?.trim() || manifest.displayName;
 
-        manifest.extract = EXTRACT_FILE;
+        const renamed = await maybeRenamePdfAfterExtract({
+          pdfUri,
+          bundleDir,
+          manifest,
+          markdown,
+          title,
+        });
+        pdfUri = renamed.pdfUri;
+        bundleDir = renamed.bundleDir;
+        manifest = renamed.manifest;
+
+        const outUri = getExtractUri(bundleDir, manifest);
+
+        await vscode.workspace.fs.writeFile(outUri, Buffer.from(renamed.markdown, "utf8"));
         manifest.assetsDir = ASSETS_DIR;
         manifest.extractedAt = new Date().toISOString();
-        manifest.title = parseTitleFromMarkdown(markdown) || extracted.info.title?.trim() || manifest.displayName;
+        manifest.title = title;
         await writeManifest(bundleDir, manifest);
 
         const doc = await vscode.workspace.openTextDocument(outUri);
         await vscode.window.showTextDocument(doc, { preview: false });
-        await setLastVariant(uri, "extract");
+        await setLastVariant(pdfUri, "extract");
 
         const hasText = extracted.pages.some((page) => page.text.trim().length > 0);
         if (!hasText && extracted.figures.length === 0) {
@@ -105,8 +119,11 @@ async function runExtract(uri: vscode.Uri): Promise<void> {
 
         const embedded = extracted.figures.filter((figure) => figure.source === "embedded").length;
         const screenshots = extracted.figures.filter((figure) => figure.source === "screenshot").length;
+        const renameNote = renamed.renamed
+          ? ` Renamed PDF: ${renamed.previousName} → ${path.basename(pdfUri.fsPath)}.`
+          : "";
         void vscode.window.showInformationMessage(
-          `PaperShelf: extracted ${extracted.total} page(s), ${embedded} image(s), ${screenshots} screenshot(s) → ${vscode.workspace.asRelativePath(outUri)}`,
+          `PaperShelf: extracted ${extracted.total} page(s), ${embedded} image(s), ${screenshots} screenshot(s) → ${vscode.workspace.asRelativePath(outUri)}.${renameNote}`,
         );
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

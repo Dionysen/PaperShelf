@@ -5,6 +5,7 @@ import {
   findPdfForDocument,
   getBundleDirForPdf,
   getExtractUri,
+  getTranslationFileName,
   getTranslationUri,
   legacyExtractUri,
   readManifest,
@@ -169,7 +170,6 @@ async function resolveTranslationOutput(
   | undefined
 > {
   const suffixKey = suffix.replace(/^\./, "");
-  const fileName = `${suffixKey}.md`;
 
   const pdfUri = await findPdfForDocument(sourceUri);
   const bundleDir = pdfUri ? await getBundleDirForPdf(pdfUri) : undefined;
@@ -178,8 +178,9 @@ async function resolveTranslationOutput(
     if (!manifest) {
       return undefined;
     }
+    const fileName = getTranslationFileName(suffixKey, manifest);
     return {
-      outUri: getTranslationUri(bundleDir, suffixKey),
+      outUri: getTranslationUri(bundleDir, suffixKey, manifest),
       pdfUri,
       bundleDir,
       manifest,
@@ -188,9 +189,10 @@ async function resolveTranslationOutput(
     };
   }
 
+  const legacyOut = buildLegacyOutputUri(sourceUri, suffixKey);
   return {
-    outUri: buildLegacyOutputUri(sourceUri, suffixKey),
-    fileName,
+    outUri: legacyOut,
+    fileName: path.basename(legacyOut.fsPath),
     suffixKey,
   };
 }

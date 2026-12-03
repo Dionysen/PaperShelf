@@ -30,12 +30,11 @@ export function registerPaperVariantTracking(context: vscode.ExtensionContext): 
         return;
       }
 
-      if (uri.toString() === getExtractUri(bundleDir).toString()) {
+      const manifest = await readManifest(bundleDir);
+      if (uri.toString() === getExtractUri(bundleDir, manifest).toString()) {
         await setLastVariant(pdfUri, "extract");
         return;
       }
-
-      const manifest = await readManifest(bundleDir);
       if (!manifest?.translations) {
         return;
       }

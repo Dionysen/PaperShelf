@@ -206,6 +206,18 @@
             "type": "string",
             "default": "**/{node_modules,.git,out,dist,build,.venv,.cache,.lit,vendor}/**",
             "description": "Glob exclude for workspace PDF index scan (same rules as search exclude)."
+          },
+          "papershelf.extract.renamePdfToTitle": {
+            "type": "boolean",
+            "default": true,
+            "description": "After a successful extract, rename the PDF file to a sanitized paper title (length-limited). Bundle data moves with the new path."
+          },
+          "papershelf.extract.maxPdfBasenameLength": {
+            "type": "number",
+            "default": 80,
+            "minimum": 32,
+            "maximum": 180,
+            "description": "Max characters for the title-based PDF filename (before .pdf). Long titles are truncated at a word boundary when possible."
           }
         }
       },

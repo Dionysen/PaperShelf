@@ -1,3 +1,4 @@
+import * as path from "path";
 import * as vscode from "vscode";
 import {
   findPdfForDocument,
@@ -124,10 +125,12 @@ async function pickVariant(
   ];
 
   let hasExtract = false;
+  let extractDescription: string | undefined;
   if (bundleDir) {
     try {
-      await vscode.workspace.fs.stat(getExtractUri(bundleDir));
+      await vscode.workspace.fs.stat(getExtractUri(bundleDir, manifest));
       hasExtract = true;
+      extractDescription = manifest?.extract ?? "extract.md";
     } catch {
       hasExtract = false;
     }
@@ -135,9 +138,16 @@ async function pickVariant(
   if (!hasExtract) {
     const legacy = await legacyExtractUri(pdfUri);
     hasExtract = Boolean(legacy);
+    if (legacy) {
+      extractDescription = path.basename(legacy.fsPath);
+    }
   }
   if (hasExtract) {
-    items.push({ label: "Extracted Markdown", description: "extract.md", variant: "extract" });
+    items.push({
+      label: "Extracted Markdown",
+      description: extractDescription ?? "extract.md",
+      variant: "extract",
+    });
   }
 
   if (manifest?.translations && bundleDir) {

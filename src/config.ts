@@ -9,6 +9,8 @@ export interface PaperShelfConfig {
   renamePattern: string;
   libraryDisplayMode: LibraryDisplayMode;
   libraryExclude: string;
+  extractRenamePdfToTitle: boolean;
+  extractMaxPdfBasenameLength: number;
 }
 
 const DEFAULT_LIBRARY_EXCLUDE =
@@ -22,6 +24,8 @@ export function getConfig(scope?: vscode.Uri): PaperShelfConfig {
     renamePattern: config.get<string>("renamePattern", "{author}{year}_{title}"),
     libraryDisplayMode: config.get<LibraryDisplayMode>("library.displayMode", "tree"),
     libraryExclude: config.get<string>("library.exclude", DEFAULT_LIBRARY_EXCLUDE),
+    extractRenamePdfToTitle: config.get<boolean>("extract.renamePdfToTitle", true),
+    extractMaxPdfBasenameLength: config.get<number>("extract.maxPdfBasenameLength", 80),
   };
 }
 
