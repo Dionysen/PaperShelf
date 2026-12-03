@@ -72,7 +72,7 @@ export class MetadataPanelProvider implements vscode.WebviewViewProvider {
     const ctx = await resolveActivePaperFromEditor();
     if (!ctx) {
       this.activePdfKey = undefined;
-      this.post({ type: "state", payload: undefined });
+      this.post({ type: "state", payload: undefined, force: true });
       return;
     }
     this.activePdfKey = ctx.pdfKey;
@@ -87,17 +87,26 @@ export class MetadataPanelProvider implements vscode.WebviewViewProvider {
         pdfKey: ctx.pdfKey,
         fields: manifestToPanelFields(manifest),
       },
+      force: true,
     });
   }
 
   public registerListeners(context: vscode.ExtensionContext): void {
+    let tabBumpTimer: ReturnType<typeof setTimeout> | undefined;
     const bump = (): void => {
       void this.refresh();
+    };
+    const bumpTabsSoon = (): void => {
+      if (tabBumpTimer) {
+        clearTimeout(tabBumpTimer);
+      }
+      tabBumpTimer = setTimeout(() => bump(), 50);
     };
     context.subscriptions.push(
       this.bundleIndex.onDidChange(() => bump()),
       vscode.window.onDidChangeActiveTextEditor(() => bump()),
-      vscode.window.tabGroups.onDidChangeTabs(() => bump()),
+      vscode.window.tabGroups.onDidChangeTabs(bumpTabsSoon),
+      vscode.window.tabGroups.onDidChangeTabGroups(() => bumpTabsSoon),
       vscode.workspace.onDidSaveTextDocument((doc) => {
         void resolvePaperForDocumentUri(doc.uri).then((paper) => {
           if (paper && paper.pdfKey === this.activePdfKey) {

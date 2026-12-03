@@ -155,22 +155,37 @@
     window.addEventListener("message", (event) => {
       const msg = event.data;
       if (msg.type === "state") {
+        const force = msg.force === true;
         if (!msg.payload) {
+          if (saveTimer) {
+            clearTimeout(saveTimer);
+          }
+          dirty = false;
+          editing = false;
           form.classList.add("hidden");
           empty.classList.remove("hidden");
           empty.textContent = "No paper linked to the active editor.";
           pdfKey = "";
           return;
         }
+        const switched = msg.payload.pdfKey !== pdfKey;
+        if (!force && !switched && msg.payload.resync && (dirty || editing)) {
+          return;
+        }
+        if (force || switched) {
+          if (saveTimer) {
+            clearTimeout(saveTimer);
+          }
+          dirty = false;
+          editing = false;
+        }
         empty.classList.add("hidden");
         form.classList.remove("hidden");
         pdfKey = msg.payload.pdfKey;
-        if (msg.payload.resync && (dirty || editing)) {
-          return;
-        }
         fillFields(msg.payload.fields);
         dirty = false;
         status.textContent = "";
+        status.classList.remove("error");
       }
       if (msg.type === "saved" && !msg.auto) {
         status.textContent = msg.message || "";
