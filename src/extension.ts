@@ -51,6 +51,7 @@ import { BundleIndex } from "./paper/BundleIndex";
 import { initLastVariantStore } from "./paper/lastVariant";
 import { registerPaperVariantTracking } from "./paper/trackVariant";
 import { initTranslateSecrets, migrateLegacyTranslateApiKey } from "./translate/secrets";
+import { MetadataPanelProvider } from "./metadata/MetadataPanelProvider";
 
 export function activate(context: vscode.ExtensionContext): void {
   initTranslateSecrets(context.secrets);
@@ -64,6 +65,14 @@ export function activate(context: vscode.ExtensionContext): void {
   attachLibraryOrganize({ provider: libraryProvider, index: bundleIndex });
   attachBibliography({ pdfIndex, bundleIndex, libraryProvider, context });
   attachImportBibliography({ pdfIndex, bundleIndex, libraryProvider });
+
+  const metadataPanel = new MetadataPanelProvider(context.extensionUri, bundleIndex, libraryProvider);
+  metadataPanel.registerListeners(context);
+  context.subscriptions.push(
+    vscode.window.registerWebviewViewProvider(MetadataPanelProvider.viewType, metadataPanel, {
+      webviewOptions: { retainContextWhenHidden: true },
+    }),
+  );
 
   const libraryTreeView = vscode.window.createTreeView("papershelf.library", {
     treeDataProvider: libraryProvider,
@@ -122,6 +131,9 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("papershelf.editPaperMetadata", editPaperMetadataCommand),
     vscode.commands.registerCommand("papershelf.importBibliography", importBibliographyFileCommand),
     vscode.commands.registerCommand("papershelf.fetchDoiMetadata", fetchDoiMetadataCommand),
+    vscode.commands.registerCommand("papershelf.openMetadataPanel", () =>
+      void vscode.commands.executeCommand("papershelf.metadata.focus"),
+    ),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (
         e.affectsConfiguration("papershelf.library.displayMode") ||

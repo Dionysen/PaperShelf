@@ -6,11 +6,10 @@ import {
   ensureManifest,
   getAssetsUri,
   getExtractUri,
-  applyPaperInfoToManifest,
   parseTitleFromMarkdown,
   writeManifest,
 } from "../paper/bundle";
-import { generateCiteKey } from "../metadata/citeKey";
+import { applyExtractToManifest } from "../metadata/inferFromExtract";
 import { maybeRenamePdfAfterExtract } from "../paper/renamePdfByTitle";
 import { setLastVariant } from "../paper/lastVariant";
 import { extractPdfText, formatExtractedMarkdown } from "../pdf/extractPdfText";
@@ -104,25 +103,24 @@ async function runExtract(uri: vscode.Uri): Promise<void> {
         await vscode.workspace.fs.writeFile(outUri, Buffer.from(renamed.markdown, "utf8"));
         manifest.assetsDir = ASSETS_DIR;
         manifest.extractedAt = new Date().toISOString();
-        manifest.title = title;
-        applyPaperInfoToManifest(manifest, {
+        const joinedText = extracted.pages
+          .slice(0, 3)
+          .map((p) => p.text)
+          .join("\n");
+        applyExtractToManifest(manifest, {
           title,
-          authors: extracted.info.authors,
-          keywords: extracted.info.keywords,
-          abstract: extracted.info.abstract ?? extracted.info.simpleSummary,
+          info: extracted.info,
+          pdfInfo: extracted.pdfInfo,
+          joinedText,
+          markdown: renamed.markdown,
         });
-        if (!manifest.citeKey?.trim()) {
-          manifest.citeKey = generateCiteKey({
-            authors: manifest.authors,
-            year: manifest.year,
-            title: manifest.title,
-          });
-        }
         await writeManifest(bundleDir, manifest);
 
         const doc = await vscode.workspace.openTextDocument(outUri);
-        await vscode.window.showTextDocument(doc, { preview: false });
+        await vscode.window.showTextDocument(doc, { preview: false, viewColumn: vscode.ViewColumn.One });
         await setLastVariant(pdfUri, "extract");
+        await vscode.commands.executeCommand("papershelf.refreshLibrary");
+        await vscode.commands.executeCommand("papershelf.openMetadataPanel");
 
         const hasText = extracted.pages.some((page) => page.text.trim().length > 0);
         if (!hasText && extracted.figures.length === 0) {

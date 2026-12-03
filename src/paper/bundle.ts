@@ -2,6 +2,9 @@ import { createHash } from "crypto";
 import * as path from "path";
 import * as vscode from "vscode";
 import { getMetadataUriFor, getWorkspaceFolderFor } from "../config";
+import { clampRating, normalizeTags } from "./manifestNormalize";
+
+export { clampRating, normalizeTags } from "./manifestNormalize";
 
 export const MANIFEST_FILE = "manifest.json";
 export const EXTRACT_FILE = "extract.md";
@@ -419,44 +422,10 @@ export function summaryFromManifest(
   };
 }
 
-export function clampRating(value: number | undefined): number | undefined {
-  if (value === undefined || Number.isNaN(value)) {
-    return undefined;
-  }
-  const n = Math.round(value);
-  if (n < 0) {
-    return 0;
-  }
-  if (n > 5) {
-    return 5;
-  }
-  return n;
-}
-
 export function touchManifestModified(manifest: PaperManifest): void {
   manifest.modifiedAt = new Date().toISOString();
 }
 
-export function normalizeTags(tags: string[] | undefined): string[] {
-  if (!tags?.length) {
-    return [];
-  }
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const raw of tags) {
-    const tag = raw.trim();
-    if (!tag) {
-      continue;
-    }
-    const key = tag.toLowerCase();
-    if (seen.has(key)) {
-      continue;
-    }
-    seen.add(key);
-    out.push(tag);
-  }
-  return out.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
-}
 
 export function applyPaperInfoToManifest(
   manifest: PaperManifest,

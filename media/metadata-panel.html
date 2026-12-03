@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{cspSource}} 'unsafe-inline'; script-src 'nonce-{{nonce}}';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="{{styleUri}}" />
+  <title>Paper Metadata</title>
+</head>
+<body>
+  <header class="header">
+    <h1>Metadata</h1>
+    <p id="context" class="context">Open a paper PDF or its Markdown variant.</p>
+  </header>
+
+  <form id="form" class="form hidden">
+    <fieldset class="readonly">
+      <label>PDF</label>
+      <input id="pdfPath" type="text" readonly />
+      <label>Open document</label>
+      <input id="docLabel" type="text" readonly />
+    </fieldset>
+
+    <fieldset>
+      <label for="title">Title</label>
+      <input id="title" name="title" type="text" />
+
+      <label for="authors">Authors</label>
+      <textarea id="authors" name="authors" rows="2"></textarea>
+
+      <div class="row">
+        <div>
+          <label for="year">Year</label>
+          <input id="year" name="year" type="text" />
+        </div>
+        <div>
+          <label for="citeKey">Cite key</label>
+          <input id="citeKey" name="citeKey" type="text" />
+        </div>
+      </div>
+
+      <label for="doi">DOI</label>
+      <input id="doi" name="doi" type="text" />
+
+      <label for="journal">Journal</label>
+      <input id="journal" name="journal" type="text" />
+
+      <div class="row">
+        <div>
+          <label for="volume">Volume</label>
+          <input id="volume" name="volume" type="text" />
+        </div>
+        <div>
+          <label for="issue">Issue</label>
+          <input id="issue" name="issue" type="text" />
+        </div>
+        <div>
+          <label for="pages">Pages</label>
+          <input id="pages" name="pages" type="text" />
+        </div>
+      </div>
+
+      <label for="category">Category</label>
+      <input id="category" name="category" type="text" />
+
+      <label for="tags">Tags</label>
+      <input id="tags" name="tags" type="text" placeholder="comma separated" />
+
+      <label for="keywords">Keywords</label>
+      <input id="keywords" name="keywords" type="text" placeholder="comma separated" />
+
+      <label for="abstract">Abstract</label>
+      <textarea id="abstract" name="abstract" rows="4"></textarea>
+
+      <div class="row">
+        <div>
+          <label for="readStatus">Read status</label>
+          <select id="readStatus" name="readStatus">
+            <option value="unread">Unread</option>
+            <option value="reading">Reading</option>
+            <option value="read">Read</option>
+          </select>
+        </div>
+        <div>
+          <label for="rating">Rating</label>
+          <select id="rating" name="rating">
+            <option value="0">—</option>
+            <option value="1">★</option>
+            <option value="2">★★</option>
+            <option value="3">★★★</option>
+            <option value="4">★★★★</option>
+            <option value="5">★★★★★</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="check">
+        <input id="favorite" name="favorite" type="checkbox" />
+        Favorite
+      </label>
+
+      <label for="url">URL</label>
+      <input id="url" name="url" type="text" />
+
+      <label for="publisher">Publisher</label>
+      <input id="publisher" name="publisher" type="text" />
+    </fieldset>
+
+    <footer class="actions">
+      <button type="submit" class="primary">Save</button>
+      <button type="button" id="reload">Reload</button>
+      <button type="button" id="fetchDoi">Fetch DOI</button>
+      <span id="status" class="status"></span>
+    </footer>
+  </form>
+
+  <script nonce="{{nonce}}">
+    const vscode = acquireVsCodeApi();
+    const form = document.getElementById("form");
+    const context = document.getElementById("context");
+    const status = document.getElementById("status");
+    let pdfKey = "";
+    let dirty = false;
+    let saveTimer = null;
+    let editing = false;
+
+    const fieldIds = [
+      "title", "authors", "year", "doi", "journal", "volume", "issue", "pages",
+      "citeKey", "category", "tags", "keywords", "abstract", "readStatus", "rating",
+      "url", "publisher",
+    ];
+
+    function collectFields() {
+      const fields = {};
+      for (const id of fieldIds) {
+        const el = document.getElementById(id);
+        fields[id] = el ? el.value : "";
+      }
+      fields.favorite = document.getElementById("favorite").checked;
+      return fields;
+    }
+
+    function fillFields(fields) {
+      for (const id of fieldIds) {
+        const el = document.getElementById(id);
+        if (el && fields[id] !== undefined) {
+          el.value = fields[id];
+        }
+      }
+      document.getElementById("favorite").checked = !!fields.favorite;
+    }
+
+    function scheduleAutoSave() {
+      if (!pdfKey || !dirty) {
+        return;
+      }
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+      }
+      saveTimer = setTimeout(() => {
+        dirty = false;
+        vscode.postMessage({ type: "save", pdfKey, fields: collectFields(), auto: true });
+      }, 400);
+    }
+
+    window.addEventListener("message", (event) => {
+      const msg = event.data;
+      if (msg.type === "state") {
+        if (!msg.payload) {
+          form.classList.add("hidden");
+          context.textContent = "No paper linked to the active editor. Open a PDF or bundle Markdown.";
+          pdfKey = "";
+          return;
+        }
+        form.classList.remove("hidden");
+        pdfKey = msg.payload.pdfKey;
+        context.textContent = msg.payload.documentLabel + " · " + msg.payload.pdfRelativePath;
+        document.getElementById("pdfPath").value = msg.payload.pdfRelativePath;
+        document.getElementById("docLabel").value = msg.payload.documentLabel;
+        if (msg.payload.resync && (dirty || editing)) {
+          return;
+        }
+        fillFields(msg.payload.fields);
+        dirty = false;
+        if (msg.payload.hydratedNote) {
+          status.textContent = msg.payload.hydratedNote;
+        } else {
+          status.textContent = "";
+        }
+      }
+      if (msg.type === "saved") {
+        status.textContent = msg.auto ? "已自动保存" : (msg.message || "Saved.");
+      }
+      if (msg.type === "error") {
+        status.textContent = msg.message || "Error.";
+        status.classList.add("error");
+      } else {
+        status.classList.remove("error");
+      }
+    });
+
+    form.addEventListener("focusin", () => {
+      editing = true;
+    });
+    form.addEventListener("focusout", (e) => {
+      editing = form.contains(document.activeElement);
+      if (!editing) {
+        scheduleAutoSave();
+      } else if (dirty) {
+        scheduleAutoSave();
+      }
+    });
+    form.addEventListener("input", () => {
+      dirty = true;
+    });
+    form.addEventListener("change", () => {
+      dirty = true;
+      scheduleAutoSave();
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!pdfKey) {
+        return;
+      }
+      dirty = false;
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+      }
+      vscode.postMessage({ type: "save", pdfKey, fields: collectFields(), auto: false });
+    });
+
+    document.getElementById("reload").addEventListener("click", () => {
+      vscode.postMessage({ type: "reload" });
+    });
+
+    document.getElementById("fetchDoi").addEventListener("click", () => {
+      if (!pdfKey) {
+        return;
+      }
+      vscode.postMessage({ type: "fetchDoi", pdfKey, doi: document.getElementById("doi").value });
+    });
+
+    vscode.postMessage({ type: "ready" });
+  </script>
+</body>
+</html>

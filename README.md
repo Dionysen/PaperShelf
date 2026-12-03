@@ -37,6 +37,7 @@ Skeleton (`0.0.1`):
 - **Library (Zotero-like)**: categories, tags, favorites, ratings, read status; search & smart collections; sort; duplicate detection (DOI/title)
 - **Export / cite**: BibTeX & RIS library export; copy APA/IEEE citation & per-paper BibTeX; cite keys in `manifest.json`
 - **Import / enrich**: import `.bib` / `.ris` into matching PDFs (cite key, DOI, title, `file` field); **CrossRef DOI** metadata fetch per paper
+- **Metadata panel**: draggable **PaperShelf → Metadata** webview; follows the active PDF / extract / translation; edit & save to `manifest.json`
 - **Tests**: `npm test` (Node test runner, pure logic modules)
 - Commands (stubs): rename from metadata
 

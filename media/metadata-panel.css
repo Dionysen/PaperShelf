@@ -1,0 +1,125 @@
+body {
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+  color: var(--vscode-foreground);
+  background: var(--vscode-sideBar-background);
+  margin: 0;
+  padding: 12px 14px 24px;
+  box-sizing: border-box;
+}
+
+.header h1 {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 0 0 6px;
+  color: var(--vscode-sideBarTitle-foreground);
+}
+
+.context {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--vscode-descriptionForeground);
+  word-break: break-word;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.form fieldset {
+  border: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.form fieldset.readonly {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.35));
+}
+
+label {
+  display: block;
+  font-size: 11px;
+  margin: 10px 0 4px;
+  color: var(--vscode-input-foreground);
+}
+
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+input[type="text"],
+textarea,
+select {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font: inherit;
+}
+
+input[readonly] {
+  opacity: 0.85;
+  background: var(--vscode-editor-inactiveSelectionBackground);
+}
+
+textarea {
+  resize: vertical;
+  min-height: 48px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 8px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.35));
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-button-secondaryForeground);
+  padding: 6px 12px;
+}
+
+button.primary {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+button:hover {
+  filter: brightness(1.05);
+}
+
+.status.error {
+  color: var(--vscode-errorForeground);
+}
+
+.status {
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+  flex: 1;
+  min-width: 100%;
+}

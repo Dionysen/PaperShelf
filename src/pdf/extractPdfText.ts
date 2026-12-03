@@ -24,6 +24,8 @@ export interface ExtractedPdfText {
   total: number;
   info: PaperInfo;
   figures: ExtractedFigure[];
+  /** Raw PDF document metadata from pdf-parse getInfo(). */
+  pdfInfo?: Record<string, unknown>;
 }
 
 export type { ExtractedFigure };
@@ -120,6 +122,7 @@ export async function extractPdfText(data: Uint8Array): Promise<ExtractedPdfText
       total: textResult.total,
       info: normalizePaperInfo(infoResult.info, infoResult.outline),
       figures,
+      pdfInfo: infoResult.info,
     };
   } finally {
     await parser.destroy();

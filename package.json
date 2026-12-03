@@ -126,6 +126,11 @@
         "title": "PaperShelf: Fetch Metadata from DOI (CrossRef)"
       },
       {
+        "command": "papershelf.openMetadataPanel",
+        "title": "PaperShelf: Show Paper Metadata Panel",
+        "icon": "$(book)"
+      },
+      {
         "command": "papershelf.openPaper",
         "title": "PaperShelf: Open Paper (remembered)"
       },
@@ -241,6 +246,12 @@
         {
           "id": "papershelf.library",
           "name": "Library"
+        },
+        {
+          "type": "webview",
+          "id": "papershelf.metadata",
+          "name": "Metadata",
+          "icon": "$(book)"
         }
       ]
     },
@@ -291,6 +302,11 @@
           "command": "papershelf.library.groupByFolder",
           "when": "view == papershelf.library && config.papershelf.library.groupBy != folder",
           "group": "navigation@3"
+        },
+        {
+          "command": "papershelf.openMetadataPanel",
+          "when": "view == papershelf.library",
+          "group": "navigation@5"
         }
       ],
       "view/item/context": [
