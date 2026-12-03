@@ -17,9 +17,6 @@
     "research",
     "library"
   ],
-  "activationEvents": [
-    "onView:papershelf.library"
-  ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
