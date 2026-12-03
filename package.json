@@ -41,6 +41,39 @@
         "icon": "$(list-tree)"
       },
       {
+        "command": "papershelf.library.groupByFolder",
+        "title": "PaperShelf: Group by Folder",
+        "icon": "$(folder)"
+      },
+      {
+        "command": "papershelf.library.groupByCategory",
+        "title": "PaperShelf: Group by Category",
+        "icon": "$(tag)"
+      },
+      {
+        "command": "papershelf.library.search",
+        "title": "PaperShelf: Search Library",
+        "icon": "$(search)"
+      },
+      {
+        "command": "papershelf.library.clearSearch",
+        "title": "PaperShelf: Clear Library Filters",
+        "icon": "$(close)"
+      },
+      {
+        "command": "papershelf.library.filterByTag",
+        "title": "PaperShelf: Filter Library by Tag",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "papershelf.setPaperCategory",
+        "title": "PaperShelf: Set Category"
+      },
+      {
+        "command": "papershelf.setPaperTags",
+        "title": "PaperShelf: Set Tags"
+      },
+      {
         "command": "papershelf.openPaper",
         "title": "PaperShelf: Open Paper (remembered)"
       },
@@ -181,6 +214,31 @@
           "command": "papershelf.library.showAsTree",
           "when": "view == papershelf.library && config.papershelf.library.displayMode != tree",
           "group": "navigation@1"
+        },
+        {
+          "command": "papershelf.library.search",
+          "when": "view == papershelf.library",
+          "group": "navigation@2"
+        },
+        {
+          "command": "papershelf.library.clearSearch",
+          "when": "view == papershelf.library",
+          "group": "navigation@2"
+        },
+        {
+          "command": "papershelf.library.filterByTag",
+          "when": "view == papershelf.library",
+          "group": "navigation@2"
+        },
+        {
+          "command": "papershelf.library.groupByCategory",
+          "when": "view == papershelf.library && config.papershelf.library.groupBy != category",
+          "group": "navigation@3"
+        },
+        {
+          "command": "papershelf.library.groupByFolder",
+          "when": "view == papershelf.library && config.papershelf.library.groupBy != folder",
+          "group": "navigation@3"
         }
       ],
       "view/item/context": [
@@ -193,6 +251,16 @@
           "command": "papershelf.extractPaper",
           "when": "view == papershelf.library && viewItem == paper",
           "group": "1_actions"
+        },
+        {
+          "command": "papershelf.setPaperCategory",
+          "when": "view == papershelf.library && viewItem =~ /^paper(,|$)/",
+          "group": "2_organize@1"
+        },
+        {
+          "command": "papershelf.setPaperTags",
+          "when": "view == papershelf.library && viewItem =~ /^paper(,|$)/",
+          "group": "2_organize@2"
         },
         {
           "submenu": "papershelf.openPaperAs",
@@ -317,7 +385,13 @@
             "type": "string",
             "enum": ["list", "tree"],
             "default": "tree",
-            "description": "Library sidebar: flat list per workspace root, or folder tree."
+            "description": "Flat list or nested folder tree when grouped by folder."
+          },
+          "papershelf.library.groupBy": {
+            "type": "string",
+            "enum": ["folder", "category"],
+            "default": "folder",
+            "description": "Group papers by workspace folder tree or by user-defined category."
           },
           "papershelf.library.exclude": {
             "type": "string",

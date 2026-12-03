@@ -20,6 +20,13 @@ export interface PaperManifest {
   assetsDir?: typeof ASSETS_DIR;
   translations?: Record<string, string>;
   extractedAt?: string;
+  /** User-defined shelf category (e.g. project / topic). */
+  category?: string;
+  /** User-defined tags. */
+  tags?: string[];
+  authors?: string;
+  keywords?: string[];
+  year?: string;
 }
 
 /** Saved in workspaceState: `pdf` | `extract` | language file suffix e.g. `zh`. */
@@ -250,6 +257,11 @@ export interface BundleSummary {
   hasExtract: boolean;
   translationSuffixes: string[];
   title?: string;
+  category?: string;
+  tags: string[];
+  authors?: string;
+  keywords: string[];
+  year?: string;
 }
 
 export function parseTitleFromMarkdown(markdown: string): string | undefined {
@@ -342,7 +354,52 @@ export async function summarizeBundle(bundleDir: vscode.Uri): Promise<BundleSumm
     }
   }
 
-  return { hasExtract, translationSuffixes, title };
+  return {
+    hasExtract,
+    translationSuffixes,
+    title,
+    category: manifest?.category?.trim() || undefined,
+    tags: normalizeTags(manifest?.tags),
+    authors: manifest?.authors?.trim() || undefined,
+    keywords: manifest?.keywords ?? [],
+    year: manifest?.year?.trim() || undefined,
+  };
+}
+
+export function normalizeTags(tags: string[] | undefined): string[] {
+  if (!tags?.length) {
+    return [];
+  }
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of tags) {
+    const tag = raw.trim();
+    if (!tag) {
+      continue;
+    }
+    const key = tag.toLowerCase();
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    out.push(tag);
+  }
+  return out.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+}
+
+export function applyPaperInfoToManifest(
+  manifest: PaperManifest,
+  info: { title?: string; authors?: string; keywords?: string[] },
+): void {
+  if (info.title?.trim()) {
+    manifest.title = info.title.trim();
+  }
+  if (info.authors?.trim()) {
+    manifest.authors = info.authors.trim();
+  }
+  if (info.keywords?.length) {
+    manifest.keywords = info.keywords.map((k) => k.trim()).filter(Boolean);
+  }
 }
 
 export function formatBundleDescription(summary: BundleSummary | undefined): string | undefined {

@@ -48,6 +48,27 @@ export class BundleIndex implements vscode.Disposable {
     return this.cache.get(pdfUri.toString());
   }
 
+  getAllCategories(): string[] {
+    const set = new Set<string>();
+    for (const summary of this.cache.values()) {
+      const cat = summary.category?.trim();
+      if (cat) {
+        set.add(cat);
+      }
+    }
+    return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+  }
+
+  getAllTags(): string[] {
+    const set = new Set<string>();
+    for (const summary of this.cache.values()) {
+      for (const tag of summary.tags ?? []) {
+        set.add(tag);
+      }
+    }
+    return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+  }
+
   getDescription(pdfUri: vscode.Uri): string | undefined {
     return formatBundleDescription(this.getSummary(pdfUri));
   }

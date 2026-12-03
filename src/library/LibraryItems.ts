@@ -10,6 +10,24 @@ export class WorkspaceRootItem extends vscode.TreeItem {
   }
 }
 
+export const UNCATEGORIZED_KEY = "__uncategorized__";
+
+export class CategoryItem extends vscode.TreeItem {
+  constructor(
+    public readonly folder: vscode.WorkspaceFolder,
+    /** Display label; `UNCATEGORIZED_KEY` for uncategorized bucket. */
+    public readonly categoryKey: string,
+    public readonly categoryLabel: string,
+    count?: number,
+  ) {
+    super(categoryLabel, vscode.TreeItemCollapsibleState.Collapsed);
+    this.contextValue = categoryKey === UNCATEGORIZED_KEY ? "categoryUncategorized" : "category";
+    this.iconPath = new vscode.ThemeIcon("tag");
+    this.description = typeof count === "number" ? `${count}` : undefined;
+    this.tooltip = categoryKey === UNCATEGORIZED_KEY ? "Papers without a category" : categoryLabel;
+  }
+}
+
 export class FolderItem extends vscode.TreeItem {
   constructor(
     public readonly folder: vscode.WorkspaceFolder,

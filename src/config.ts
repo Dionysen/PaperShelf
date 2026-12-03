@@ -2,12 +2,14 @@ import * as path from "path";
 import * as vscode from "vscode";
 
 export type LibraryDisplayMode = "list" | "tree";
+export type LibraryGroupBy = "folder" | "category";
 
 export interface PaperShelfConfig {
   libraryPath: string;
   metadataDir: string;
   renamePattern: string;
   libraryDisplayMode: LibraryDisplayMode;
+  libraryGroupBy: LibraryGroupBy;
   libraryExclude: string;
   extractRenamePdfToTitle: boolean;
   extractMaxPdfBasenameLength: number;
@@ -23,6 +25,7 @@ export function getConfig(scope?: vscode.Uri): PaperShelfConfig {
     metadataDir: config.get<string>("metadataDir", "papers/.lit"),
     renamePattern: config.get<string>("renamePattern", "{author}{year}_{title}"),
     libraryDisplayMode: config.get<LibraryDisplayMode>("library.displayMode", "tree"),
+    libraryGroupBy: config.get<LibraryGroupBy>("library.groupBy", "folder"),
     libraryExclude: config.get<string>("library.exclude", DEFAULT_LIBRARY_EXCLUDE),
     extractRenamePdfToTitle: config.get<boolean>("extract.renamePdfToTitle", true),
     extractMaxPdfBasenameLength: config.get<number>("extract.maxPdfBasenameLength", 80),
@@ -31,6 +34,10 @@ export function getConfig(scope?: vscode.Uri): PaperShelfConfig {
 
 export function getLibraryDisplayMode(): LibraryDisplayMode {
   return getConfig().libraryDisplayMode;
+}
+
+export function getLibraryGroupBy(): LibraryGroupBy {
+  return getConfig().libraryGroupBy;
 }
 
 export function getLibraryExcludeGlob(scope?: vscode.Uri): string {

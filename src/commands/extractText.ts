@@ -6,6 +6,7 @@ import {
   ensureManifest,
   getAssetsUri,
   getExtractUri,
+  applyPaperInfoToManifest,
   parseTitleFromMarkdown,
   writeManifest,
 } from "../paper/bundle";
@@ -103,6 +104,11 @@ async function runExtract(uri: vscode.Uri): Promise<void> {
         manifest.assetsDir = ASSETS_DIR;
         manifest.extractedAt = new Date().toISOString();
         manifest.title = title;
+        applyPaperInfoToManifest(manifest, {
+          title,
+          authors: extracted.info.authors,
+          keywords: extracted.info.keywords,
+        });
         await writeManifest(bundleDir, manifest);
 
         const doc = await vscode.workspace.openTextDocument(outUri);

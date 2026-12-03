@@ -17,6 +17,14 @@ import {
 } from "./commands/setTranslateApiKey";
 import { translateMarkdown } from "./commands/translateMarkdown";
 import { translateSelection } from "./commands/translateSelection";
+import {
+  attachLibraryOrganize,
+  libraryClearSearchCommand,
+  libraryFilterByTagCommand,
+  librarySearchCommand,
+  setPaperCategoryCommand,
+  setPaperTagsCommand,
+} from "./commands/libraryOrganize";
 import { PaperLibraryProvider } from "./library/PaperLibraryProvider";
 import { PdfIndex } from "./library/PdfIndex";
 import { BundleIndex } from "./paper/BundleIndex";
@@ -32,12 +40,23 @@ export function activate(context: vscode.ExtensionContext): void {
   registerPaperVariantTracking(context);
   const pdfIndex = new PdfIndex();
   const bundleIndex = new BundleIndex();
-  const libraryProvider = new PaperLibraryProvider(pdfIndex, bundleIndex);
+  const libraryProvider = new PaperLibraryProvider(pdfIndex, bundleIndex, context);
+  attachLibraryOrganize({ provider: libraryProvider, index: bundleIndex });
+
+  const libraryTreeView = vscode.window.createTreeView("papershelf.library", {
+    treeDataProvider: libraryProvider,
+    showCollapseAll: true,
+  });
+  const syncLibraryMessage = (): void => {
+    libraryTreeView.message = libraryProvider.getFilterStatus();
+  };
+  syncLibraryMessage();
+  libraryProvider.onDidChangeTreeData(syncLibraryMessage);
 
   context.subscriptions.push(
     pdfIndex,
     bundleIndex,
-    vscode.window.registerTreeDataProvider("papershelf.library", libraryProvider),
+    libraryTreeView,
     vscode.commands.registerCommand("papershelf.refreshLibrary", () => {
       void pdfIndex.rescanAll();
       void bundleIndex.refreshAll();
@@ -52,8 +71,26 @@ export function activate(context: vscode.ExtensionContext): void {
         .getConfiguration("papershelf")
         .update("library.displayMode", "tree", vscode.ConfigurationTarget.Workspace),
     ),
+    vscode.commands.registerCommand("papershelf.library.groupByFolder", () =>
+      void vscode.workspace
+        .getConfiguration("papershelf")
+        .update("library.groupBy", "folder", vscode.ConfigurationTarget.Workspace),
+    ),
+    vscode.commands.registerCommand("papershelf.library.groupByCategory", () =>
+      void vscode.workspace
+        .getConfiguration("papershelf")
+        .update("library.groupBy", "category", vscode.ConfigurationTarget.Workspace),
+    ),
+    vscode.commands.registerCommand("papershelf.library.search", librarySearchCommand),
+    vscode.commands.registerCommand("papershelf.library.clearSearch", libraryClearSearchCommand),
+    vscode.commands.registerCommand("papershelf.library.filterByTag", libraryFilterByTagCommand),
+    vscode.commands.registerCommand("papershelf.setPaperCategory", setPaperCategoryCommand),
+    vscode.commands.registerCommand("papershelf.setPaperTags", setPaperTagsCommand),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("papershelf.library.displayMode")) {
+      if (
+        e.affectsConfiguration("papershelf.library.displayMode") ||
+        e.affectsConfiguration("papershelf.library.groupBy")
+      ) {
         libraryProvider.refresh();
       }
     }),

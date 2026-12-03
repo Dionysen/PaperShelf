@@ -34,6 +34,7 @@ Skeleton (`0.0.1`):
 - **Open paper (remembered)**: sidebar uses last variant per PDF (PDF / extract / translation); **Switch Paper View** to pick explicitly
 - **Translate Selection / Clipboard**: quick selection translate to a new markdown buffer
 - Settings split into **Basic** / **AI**; API key via **Set Translate API Key** (SecretStorage, masked input)
+- **Library organization**: categories & tags in `manifest.json`; group by **folder** or **category**; search (title, authors, keywords, tags, path); filter by tag
 - Commands (stubs): rename from metadata
 
 ## Develop
