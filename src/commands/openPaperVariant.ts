@@ -28,6 +28,84 @@ export async function openPaperRemembered(item?: PaperItem | vscode.Uri): Promis
   await vscode.commands.executeCommand("vscode.open", target);
 }
 
+export async function openPaperPdf(
+  pdfOrItem?: PaperItem | vscode.Uri | vscode.TreeItem,
+): Promise<void> {
+  await openPaperAsVariant(pdfOrItem, "pdf");
+}
+
+export async function openPaperExtract(
+  pdfOrItem?: PaperItem | vscode.Uri | vscode.TreeItem,
+): Promise<void> {
+  await openPaperAsVariant(pdfOrItem, "extract");
+}
+
+export async function openPaperTranslation(
+  pdfOrItem?: PaperItem | vscode.Uri | vscode.TreeItem | string,
+  languageSuffix?: string,
+): Promise<void> {
+  let item: PaperItem | vscode.Uri | vscode.TreeItem | undefined;
+  let suffix = languageSuffix;
+  if (typeof pdfOrItem === "string") {
+    suffix = pdfOrItem;
+  } else {
+    item = pdfOrItem;
+  }
+  if (!suffix) {
+    const pdfUri = await resolvePdfInput(item);
+    if (!pdfUri) {
+      void vscode.window.showWarningMessage(
+        "PaperShelf: select a paper in the Library, or open its PDF / notes first.",
+      );
+      return;
+    }
+    suffix = await pickTranslationVariant(pdfUri);
+    if (!suffix) {
+      return;
+    }
+  }
+  await openPaperAsVariant(item, suffix);
+}
+
+/** Open a fixed variant (no Quick Pick). */
+export async function openPaperAsVariant(
+  pdfOrItem?: PaperItem | vscode.Uri | vscode.TreeItem,
+  variant?: LastVariantKey,
+): Promise<void> {
+  if (!variant) {
+    return;
+  }
+
+  const pdfUri = await resolvePdfInput(pdfOrItem);
+  if (!pdfUri) {
+    const fromDoc = vscode.window.activeTextEditor?.document.uri;
+    const resolved = fromDoc ? await findPdfForDocument(fromDoc) : undefined;
+    if (!resolved) {
+      void vscode.window.showWarningMessage(
+        "PaperShelf: select a paper in the Library, or open its PDF / notes first.",
+      );
+      return;
+    }
+    return openPaperAsVariant(resolved, variant);
+  }
+
+  if (!(await variantExists(pdfUri, variant))) {
+    void vscode.window.showWarningMessage(
+      `PaperShelf: ${describeVariant(variant)} is not available for this paper.`,
+    );
+    return;
+  }
+
+  const target = await resolveVariantUri(pdfUri, variant);
+  if (!target) {
+    void vscode.window.showWarningMessage("PaperShelf: could not open this view.");
+    return;
+  }
+
+  await setLastVariant(pdfUri, variant);
+  await vscode.commands.executeCommand("vscode.open", target);
+}
+
 export async function openPaperVariant(
   pdfOrItem?: PaperItem | vscode.Uri | vscode.TreeItem,
   variant?: LastVariantKey,
@@ -59,14 +137,7 @@ export async function openPaperVariant(
     return;
   }
 
-  const target = await resolveVariantUri(pdfUri, chosen);
-  if (!target) {
-    void vscode.window.showWarningMessage("PaperShelf: variant not available.");
-    return;
-  }
-
-  await setLastVariant(pdfUri, chosen);
-  await vscode.commands.executeCommand("vscode.open", target);
+  await openPaperAsVariant(pdfUri, chosen);
 }
 
 export async function switchActivePaperVariant(): Promise<void> {
@@ -181,5 +252,40 @@ function describeVariant(variant: LastVariantKey): string {
     return "Extracted Markdown";
   }
   const lang = TRANSLATE_LANGUAGES.find((l) => l.fileSuffix === variant);
-  return lang ? lang.id : variant;
+  return lang ? `Translation (${lang.id})` : `Translation (${variant})`;
+}
+
+async function pickTranslationVariant(pdfUri: vscode.Uri): Promise<string | undefined> {
+  const bundleDir = await getBundleDirForPdf(pdfUri);
+  const manifest = bundleDir ? await readManifest(bundleDir) : undefined;
+  if (!manifest?.translations || !bundleDir) {
+    void vscode.window.showWarningMessage("PaperShelf: no translations for this paper.");
+    return undefined;
+  }
+
+  const items: Array<{ label: string; description?: string; suffix: string }> = [];
+  for (const [suffix, fileName] of Object.entries(manifest.translations)) {
+    try {
+      await vscode.workspace.fs.stat(vscode.Uri.joinPath(bundleDir, fileName));
+      const lang = TRANSLATE_LANGUAGES.find((l) => l.fileSuffix === suffix);
+      items.push({
+        label: lang ? lang.id : suffix,
+        description: fileName,
+        suffix,
+      });
+    } catch {
+      // skip
+    }
+  }
+
+  if (items.length === 0) {
+    void vscode.window.showWarningMessage("PaperShelf: no translations for this paper.");
+    return undefined;
+  }
+
+  const picked = await vscode.window.showQuickPick(items, {
+    title: "PaperShelf: open translation",
+    placeHolder: "Choose a translated markdown file",
+  });
+  return picked?.suffix;
 }

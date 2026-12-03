@@ -45,8 +45,68 @@
         "title": "PaperShelf: Open Paper (remembered)"
       },
       {
+        "command": "papershelf.openPaperPdf",
+        "title": "PDF",
+        "category": "PaperShelf: Open Paper As"
+      },
+      {
+        "command": "papershelf.openPaperExtract",
+        "title": "Extracted Markdown",
+        "category": "PaperShelf: Open Paper As"
+      },
+      {
+        "command": "papershelf.openPaperTranslation",
+        "title": "Translated Markdown…",
+        "category": "PaperShelf: Open Paper As"
+      },
+      {
+        "command": "papershelf.openPaperTranslation.zh",
+        "title": "Translation: Simplified Chinese",
+        "category": "PaperShelf: Open Paper As"
+      },
+      {
+        "command": "papershelf.openPaperTranslation.zh-Hant",
+        "title": "Translation: Traditional Chinese",
+        "category": "PaperShelf: Open Paper As"
+      },
+      {
+        "command": "papershelf.openPaperTranslation.en",
+        "title": "Translation: English",
+        "category": "PaperShelf: Open Paper As"
+      },
+      {
+        "command": "papershelf.openPaperTranslation.ja",
+        "title": "Translation: Japanese",
+        "category": "PaperShelf: Open Paper As"
+      },
+      {
+        "command": "papershelf.openPaperTranslation.ko",
+        "title": "Translation: Korean",
+        "category": "PaperShelf: Open Paper As"
+      },
+      {
+        "command": "papershelf.openPaperTranslation.fr",
+        "title": "Translation: French",
+        "category": "PaperShelf: Open Paper As"
+      },
+      {
+        "command": "papershelf.openPaperTranslation.de",
+        "title": "Translation: German",
+        "category": "PaperShelf: Open Paper As"
+      },
+      {
+        "command": "papershelf.openPaperTranslation.es",
+        "title": "Translation: Spanish",
+        "category": "PaperShelf: Open Paper As"
+      },
+      {
+        "command": "papershelf.openPaperTranslation.ru",
+        "title": "Translation: Russian",
+        "category": "PaperShelf: Open Paper As"
+      },
+      {
         "command": "papershelf.openPaperAs",
-        "title": "PaperShelf: Open Paper As…"
+        "title": "PaperShelf: Open Paper As… (picker)"
       },
       {
         "command": "papershelf.switchPaperVariant",
@@ -99,6 +159,12 @@
         }
       ]
     },
+    "submenus": [
+      {
+        "id": "papershelf.openPaperAs",
+        "label": "Open Paper As"
+      }
+    ],
     "menus": {
       "view/title": [
         {
@@ -129,12 +195,63 @@
           "group": "1_actions"
         },
         {
-          "command": "papershelf.openPaperAs",
+          "submenu": "papershelf.openPaperAs",
           "when": "view == papershelf.library && viewItem == paper",
           "group": "navigation"
         }
       ],
+      "papershelf.openPaperAs": [
+        {
+          "command": "papershelf.openPaperPdf",
+          "group": "1_source@1"
+        },
+        {
+          "command": "papershelf.openPaperExtract",
+          "group": "1_source@2"
+        },
+        {
+          "command": "papershelf.openPaperTranslation.zh",
+          "group": "2_translations@1"
+        },
+        {
+          "command": "papershelf.openPaperTranslation.zh-Hant",
+          "group": "2_translations@2"
+        },
+        {
+          "command": "papershelf.openPaperTranslation.en",
+          "group": "2_translations@3"
+        },
+        {
+          "command": "papershelf.openPaperTranslation.ja",
+          "group": "2_translations@4"
+        },
+        {
+          "command": "papershelf.openPaperTranslation.ko",
+          "group": "2_translations@5"
+        },
+        {
+          "command": "papershelf.openPaperTranslation.fr",
+          "group": "2_translations@6"
+        },
+        {
+          "command": "papershelf.openPaperTranslation.de",
+          "group": "2_translations@7"
+        },
+        {
+          "command": "papershelf.openPaperTranslation.es",
+          "group": "2_translations@8"
+        },
+        {
+          "command": "papershelf.openPaperTranslation.ru",
+          "group": "2_translations@9"
+        }
+      ],
       "explorer/context": [
+        {
+          "submenu": "papershelf.openPaperAs",
+          "when": "resourceExtname == .pdf",
+          "group": "papershelf@0"
+        },
         {
           "command": "papershelf.renameFromMetadata",
           "when": "resourceExtname == .pdf",

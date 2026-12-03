@@ -1,6 +1,15 @@
 import * as vscode from "vscode";
 import { extractActivePaper, extractPaper } from "./commands/extractText";
-import { openPaperRemembered, openPaperVariant, switchActivePaperVariant } from "./commands/openPaperVariant";
+import {
+  openPaperAsVariant,
+  openPaperExtract,
+  openPaperPdf,
+  openPaperRemembered,
+  openPaperTranslation,
+  openPaperVariant,
+  switchActivePaperVariant,
+} from "./commands/openPaperVariant";
+import { TRANSLATE_LANGUAGES } from "./translate/languages";
 import { renameFromMetadata } from "./commands/renameFromMetadata";
 import {
   clearTranslateApiKeyCommand,
@@ -49,7 +58,16 @@ export function activate(context: vscode.ExtensionContext): void {
       }
     }),
     vscode.commands.registerCommand("papershelf.openPaper", openPaperRemembered),
+    vscode.commands.registerCommand("papershelf.openPaperPdf", openPaperPdf),
+    vscode.commands.registerCommand("papershelf.openPaperExtract", openPaperExtract),
+    vscode.commands.registerCommand("papershelf.openPaperTranslation", openPaperTranslation),
     vscode.commands.registerCommand("papershelf.openPaperAs", (item) => openPaperVariant(item, undefined, true)),
+    ...TRANSLATE_LANGUAGES.map((lang) =>
+      vscode.commands.registerCommand(
+        `papershelf.openPaperTranslation.${lang.fileSuffix}`,
+        (item?: unknown) => openPaperAsVariant(item as Parameters<typeof openPaperPdf>[0], lang.fileSuffix),
+      ),
+    ),
     vscode.commands.registerCommand("papershelf.switchPaperVariant", switchActivePaperVariant),
     vscode.commands.registerCommand("papershelf.renameFromMetadata", renameFromMetadata),
     vscode.commands.registerCommand("papershelf.extractActivePaper", extractActivePaper),
