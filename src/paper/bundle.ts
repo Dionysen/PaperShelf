@@ -231,6 +231,27 @@ export function getTranslationUri(
   );
 }
 
+/** Locate bundle or legacy extract markdown for a PDF. */
+export async function findExtractUriForPdf(pdfUri: vscode.Uri): Promise<vscode.Uri | undefined> {
+  const bundleDir = await getBundleDirForPdf(pdfUri);
+  if (bundleDir) {
+    const manifest = await readManifest(bundleDir);
+    const candidates = [manifest?.extract, EXTRACT_FILE].filter((name): name is string =>
+      Boolean(name?.trim()),
+    );
+    for (const name of candidates) {
+      const extractUri = vscode.Uri.joinPath(bundleDir, name);
+      try {
+        await vscode.workspace.fs.stat(extractUri);
+        return extractUri;
+      } catch {
+        // try next
+      }
+    }
+  }
+  return legacyExtractUri(pdfUri);
+}
+
 export async function resolveVariantUri(
   pdfUri: vscode.Uri,
   variant: LastVariantKey,
@@ -246,21 +267,8 @@ export async function resolveVariantUri(
 
   const manifest = await readManifest(bundleDir);
   if (variant === "extract") {
-    const candidates = [
-      manifest?.extract,
-      EXTRACT_FILE,
-    ].filter((name): name is string => Boolean(name?.trim()));
-    for (const name of candidates) {
-      const extractUri = vscode.Uri.joinPath(bundleDir, name);
-      try {
-        await vscode.workspace.fs.stat(extractUri);
-        return extractUri;
-      } catch {
-        // try next
-      }
-    }
-    const legacy = await legacyExtractUri(pdfUri);
-    return legacy ?? pdfUri;
+    const found = await findExtractUriForPdf(pdfUri);
+    return found ?? pdfUri;
   }
 
   const fileName = manifest?.translations?.[variant];

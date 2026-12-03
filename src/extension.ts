@@ -15,7 +15,7 @@ import {
   clearTranslateApiKeyCommand,
   setTranslateApiKeyCommand,
 } from "./commands/setTranslateApiKey";
-import { translateMarkdown } from "./commands/translateMarkdown";
+import { translateMarkdown, translatePaper } from "./commands/translateMarkdown";
 import { translateSelection } from "./commands/translateSelection";
 import {
   applySmartCollectionCommand,
@@ -158,6 +158,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("papershelf.extractActivePaper", extractActivePaper),
     vscode.commands.registerCommand("papershelf.extractPaper", extractPaper),
     vscode.commands.registerCommand("papershelf.translateMarkdown", translateMarkdown),
+    vscode.commands.registerCommand("papershelf.translatePaper", translatePaper),
     vscode.commands.registerCommand("papershelf.translateSelection", translateSelection),
     vscode.commands.registerCommand("papershelf.setTranslateApiKey", setTranslateApiKeyCommand),
     vscode.commands.registerCommand("papershelf.clearTranslateApiKey", clearTranslateApiKeyCommand),

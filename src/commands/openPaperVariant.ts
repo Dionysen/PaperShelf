@@ -2,9 +2,8 @@ import * as path from "path";
 import * as vscode from "vscode";
 import {
   findPdfForDocument,
-  getExtractUri,
+  findExtractUriForPdf,
   getBundleDirForPdf,
-  legacyExtractUri,
   readManifest,
   resolveVariantUri,
   type LastVariantKey,
@@ -197,21 +196,10 @@ async function pickVariant(
 
   let hasExtract = false;
   let extractDescription: string | undefined;
-  if (bundleDir) {
-    try {
-      await vscode.workspace.fs.stat(getExtractUri(bundleDir, manifest));
-      hasExtract = true;
-      extractDescription = manifest?.extract ?? "extract.md";
-    } catch {
-      hasExtract = false;
-    }
-  }
-  if (!hasExtract) {
-    const legacy = await legacyExtractUri(pdfUri);
-    hasExtract = Boolean(legacy);
-    if (legacy) {
-      extractDescription = path.basename(legacy.fsPath);
-    }
+  const extractUri = await findExtractUriForPdf(pdfUri);
+  if (extractUri) {
+    hasExtract = true;
+    extractDescription = path.basename(extractUri.fsPath);
   }
   if (hasExtract) {
     items.push({

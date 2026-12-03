@@ -1,13 +1,13 @@
 import * as path from "path";
 import * as vscode from "vscode";
 import { getMetadataUri } from "../config";
+import { PaperItem } from "../library/PaperItem";
 import {
   findPdfForDocument,
+  findExtractUriForPdf,
   getBundleDirForPdf,
-  getExtractUri,
   getTranslationFileName,
   getTranslationUri,
-  legacyExtractUri,
   readManifest,
   writeManifest,
 } from "../paper/bundle";
@@ -15,6 +15,24 @@ import { setLastVariant } from "../paper/lastVariant";
 import { chunkMarkdownBody, splitFrontmatter } from "../translate/chunkMarkdown";
 import { translateMarkdownChunk } from "../translate/openaiCompatible";
 import { getTranslateSettings } from "../translate/settings";
+
+/**
+ * Translate extracted markdown for a library paper (PDF tree item).
+ */
+export async function translatePaper(item?: PaperItem | vscode.Uri): Promise<void> {
+  const pdfUri = await resolvePdfUriFromPaper(item);
+  if (!pdfUri) {
+    return;
+  }
+  const sourceUri = await resolveExtractUriForPdf(pdfUri);
+  if (!sourceUri) {
+    void vscode.window.showWarningMessage(
+      "PaperShelf: no extracted markdown for this paper — run Extract first.",
+    );
+    return;
+  }
+  await translateMarkdown(sourceUri);
+}
 
 /**
  * Translate an extracted PaperShelf markdown note into another markdown file.
@@ -118,6 +136,26 @@ export async function translateMarkdown(uri?: vscode.Uri): Promise<void> {
   );
 }
 
+async function resolvePdfUriFromPaper(
+  item?: PaperItem | vscode.Uri,
+): Promise<vscode.Uri | undefined> {
+  if (item instanceof PaperItem) {
+    return item.uri;
+  }
+  if (item?.fsPath.toLowerCase().endsWith(".pdf")) {
+    return item;
+  }
+  const active = vscode.window.activeTextEditor?.document.uri;
+  if (active?.fsPath.toLowerCase().endsWith(".pdf")) {
+    return active;
+  }
+  return undefined;
+}
+
+async function resolveExtractUriForPdf(pdfUri: vscode.Uri): Promise<vscode.Uri | undefined> {
+  return findExtractUriForPdf(pdfUri);
+}
+
 async function resolveMarkdownUri(uri?: vscode.Uri): Promise<vscode.Uri | undefined> {
   if (uri?.fsPath.toLowerCase().endsWith(".md")) {
     return uri;
@@ -129,19 +167,9 @@ async function resolveMarkdownUri(uri?: vscode.Uri): Promise<vscode.Uri | undefi
   }
 
   if (active?.fsPath.toLowerCase().endsWith(".pdf")) {
-    const bundleDir = await getBundleDirForPdf(active);
-    if (bundleDir) {
-      const extractUri = getExtractUri(bundleDir);
-      try {
-        await vscode.workspace.fs.stat(extractUri);
-        return extractUri;
-      } catch {
-        // fall through
-      }
-    }
-    const legacy = await legacyExtractUri(active);
-    if (legacy) {
-      return legacy;
+    const extractUri = await findExtractUriForPdf(active);
+    if (extractUri) {
+      return extractUri;
     }
   }
 

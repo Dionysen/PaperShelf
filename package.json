@@ -220,6 +220,10 @@
         "title": "PaperShelf: Translate Markdown"
       },
       {
+        "command": "papershelf.translatePaper",
+        "title": "PaperShelf: Translate Extracted Markdown"
+      },
+      {
         "command": "papershelf.translateSelection",
         "title": "PaperShelf: Translate Selection / Clipboard"
       },
@@ -312,12 +316,12 @@
       "view/item/context": [
         {
           "command": "papershelf.renameFromMetadata",
-          "when": "view == papershelf.library && viewItem == paper",
+          "when": "view == papershelf.library && viewItem =~ /^paper(,|$)/",
           "group": "1_actions"
         },
         {
           "command": "papershelf.extractPaper",
-          "when": "view == papershelf.library && viewItem == paper",
+          "when": "view == papershelf.library && viewItem =~ /^paper(,|$)/",
           "group": "1_actions"
         },
         {
@@ -381,8 +385,13 @@
           "group": "3_cite@4"
         },
         {
+          "command": "papershelf.translatePaper",
+          "when": "view == papershelf.library && viewItem =~ /^paper(,|$)/",
+          "group": "1_actions@3"
+        },
+        {
           "submenu": "papershelf.openPaperAs",
-          "when": "view == papershelf.library && viewItem == paper",
+          "when": "view == papershelf.library && viewItem =~ /^paper(,|$)/",
           "group": "navigation"
         }
       ],
