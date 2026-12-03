@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { getLibraryDisplayMode } from "../config";
 import { FolderItem, WorkspaceRootItem } from "./LibraryItems";
+import { BundleIndex } from "../paper/BundleIndex";
 import { IndexedPdf, PdfIndex } from "./PdfIndex";
 import { PaperItem } from "./PaperItem";
 
@@ -8,8 +9,12 @@ export class PaperLibraryProvider implements vscode.TreeDataProvider<vscode.Tree
   private readonly _onDidChangeTreeData = new vscode.EventEmitter<vscode.TreeItem | undefined | void>();
   readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
 
-  constructor(private readonly index: PdfIndex) {
+  constructor(
+    private readonly index: PdfIndex,
+    private readonly bundleIndex: BundleIndex,
+  ) {
     index.onDidChange(() => this.refresh());
+    bundleIndex.onDidChange(() => this.refresh());
   }
 
   refresh(): void {
@@ -36,7 +41,7 @@ export class PaperLibraryProvider implements vscode.TreeDataProvider<vscode.Tree
     if (element instanceof WorkspaceRootItem) {
       const pdfs = this.index.getPdfs(element.folder);
       if (mode === "list") {
-        return pdfs.map((pdf) => new PaperItem(pdf.uri));
+        return Promise.all(pdfs.map((pdf) => this.makePaperItem(pdf)));
       }
       return this.childrenAt(element.folder, "", pdfs);
     }
@@ -49,11 +54,11 @@ export class PaperLibraryProvider implements vscode.TreeDataProvider<vscode.Tree
     return [];
   }
 
-  private childrenAt(
+  private async childrenAt(
     folder: vscode.WorkspaceFolder,
     relativeDir: string,
     pdfs: IndexedPdf[],
-  ): vscode.TreeItem[] {
+  ): Promise<vscode.TreeItem[]> {
     const prefix = relativeDir ? `${relativeDir}/` : "";
     const childDirs = new Set<string>();
     const papers: IndexedPdf[] = [];
@@ -77,7 +82,12 @@ export class PaperLibraryProvider implements vscode.TreeDataProvider<vscode.Tree
       return new FolderItem(folder, childRelative);
     });
 
-    const paperItems = papers.map((pdf) => new PaperItem(pdf.uri));
+    const paperItems = await Promise.all(papers.map((pdf) => this.makePaperItem(pdf)));
     return [...dirItems, ...paperItems];
+  }
+
+  private async makePaperItem(pdf: IndexedPdf): Promise<PaperItem> {
+    const title = await this.bundleIndex.resolveTitle(pdf.uri);
+    return new PaperItem(pdf.uri, this.bundleIndex.getDescription(pdf.uri), title);
   }
 }

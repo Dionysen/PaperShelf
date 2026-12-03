@@ -42,7 +42,16 @@
       },
       {
         "command": "papershelf.openPaper",
-        "title": "PaperShelf: Open Paper"
+        "title": "PaperShelf: Open Paper (remembered)"
+      },
+      {
+        "command": "papershelf.openPaperAs",
+        "title": "PaperShelf: Open Paper As…"
+      },
+      {
+        "command": "papershelf.switchPaperVariant",
+        "title": "PaperShelf: Switch Paper View",
+        "icon": "$(arrow-swap)"
       },
       {
         "command": "papershelf.renameFromMetadata",
@@ -118,6 +127,11 @@
           "command": "papershelf.extractPaper",
           "when": "view == papershelf.library && viewItem == paper",
           "group": "1_actions"
+        },
+        {
+          "command": "papershelf.openPaperAs",
+          "when": "view == papershelf.library && viewItem == paper",
+          "group": "navigation"
         }
       ],
       "explorer/context": [
@@ -147,6 +161,11 @@
           "command": "papershelf.translateMarkdown",
           "when": "resourceExtname == .md",
           "group": "navigation"
+        },
+        {
+          "command": "papershelf.switchPaperVariant",
+          "when": "resourceExtname == .pdf || resourceExtname == .md",
+          "group": "navigation@1"
         }
       ],
       "editor/context": [

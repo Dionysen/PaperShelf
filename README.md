@@ -24,13 +24,14 @@ You can also download it from [Releases](https://github.com/Dionysen/PaperShelf/
 Skeleton (`0.0.1`):
 
 - Activity bar **Library**: recursive `**/*.pdf` per workspace root (cached index + file watchers); multi-root = one block each; **list** or **tree** via view title
-- **Extract Active Paper** / **Extract Paper…**: PDF → `papers/.lit/<name>.md`
+- **Extract Active Paper** / **Extract Paper…**: PDF → `papers/.lit/<short-id>/extract.md` (+ `assets/`, `manifest.json`)
   - metadata: title / authors / affiliations / correspondence / simple summary / abstract / keywords
   - PDF outline → `## Contents` nested list; matching sections promoted to `##` / `###`
   - figures: bind `Figure N.` captions to embedded images (screenshot fallback); inline before captions in body
   - front-matter chrome & duplicate abstract/keywords removed
   - paragraph reflow; in-text `[n]` → `[n](#ref-n)` with anchored References list
-- **Translate Markdown**: extracted `.md` → language-suffixed `.md` (DeepSeek / OpenAI / custom)
+- **Translate Markdown**: bundle `extract.md` → `<suffix>.md` in same folder; recorded in `manifest.json`
+- **Open paper (remembered)**: sidebar uses last variant per PDF (PDF / extract / translation); **Switch Paper View** to pick explicitly
 - **Translate Selection / Clipboard**: quick selection translate to a new markdown buffer
 - Settings split into **Basic** / **AI**; API key via **Set Translate API Key** (SecretStorage, masked input)
 - Commands (stubs): rename from metadata
@@ -57,8 +58,13 @@ GitHub Actions runs `npm run compile` → `vsce package` → creates a Release w
 
 ```
 workspace/
-  papers/                 # PDF files
-  papers/.lit/            # metadata + extracted markdown notes
+  papers/                 # PDF files (anywhere under workspace)
+  papers/.lit/
+    a3f9c2b1e4d0/          # SHA256(rel-path)[:12]
+      manifest.json
+      extract.md
+      assets/
+      zh.md
 ```
 
 ## License

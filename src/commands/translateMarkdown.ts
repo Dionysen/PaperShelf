@@ -1,6 +1,16 @@
 import * as path from "path";
 import * as vscode from "vscode";
 import { getMetadataUri } from "../config";
+import {
+  findPdfForDocument,
+  getBundleDirForPdf,
+  getExtractUri,
+  getTranslationUri,
+  legacyExtractUri,
+  readManifest,
+  writeManifest,
+} from "../paper/bundle";
+import { setLastVariant } from "../paper/lastVariant";
 import { chunkMarkdownBody, splitFrontmatter } from "../translate/chunkMarkdown";
 import { translateMarkdownChunk } from "../translate/openaiCompatible";
 import { getTranslateSettings } from "../translate/settings";
@@ -32,7 +42,12 @@ export async function translateMarkdown(uri?: vscode.Uri): Promise<void> {
     return;
   }
 
-  const outUri = buildOutputUri(sourceUri, settings.fileSuffix);
+  const output = await resolveTranslationOutput(sourceUri, settings.fileSuffix);
+  if (!output) {
+    void vscode.window.showWarningMessage("PaperShelf: could not resolve translation output path.");
+    return;
+  }
+  const { outUri, pdfUri, bundleDir, manifest, fileName, suffixKey } = output;
   const controller = new AbortController();
 
   await vscode.window.withProgress(
@@ -67,7 +82,7 @@ export async function translateMarkdown(uri?: vscode.Uri): Promise<void> {
           model: settings.model,
         });
 
-        const output = [
+        const markdownBody = [
           "---",
           nextFrontmatter,
           "---",
@@ -76,7 +91,14 @@ export async function translateMarkdown(uri?: vscode.Uri): Promise<void> {
           "",
         ].join("\n");
 
-        await vscode.workspace.fs.writeFile(outUri, Buffer.from(output, "utf8"));
+        await vscode.workspace.fs.writeFile(outUri, Buffer.from(markdownBody, "utf8"));
+
+        if (pdfUri && bundleDir && manifest) {
+          manifest.translations = { ...(manifest.translations ?? {}), [suffixKey]: fileName };
+          await writeManifest(bundleDir, manifest);
+          await setLastVariant(pdfUri, suffixKey);
+        }
+
         const doc = await vscode.workspace.openTextDocument(outUri);
         await vscode.window.showTextDocument(doc, { preview: false });
 
@@ -105,6 +127,23 @@ async function resolveMarkdownUri(uri?: vscode.Uri): Promise<vscode.Uri | undefi
     return active;
   }
 
+  if (active?.fsPath.toLowerCase().endsWith(".pdf")) {
+    const bundleDir = await getBundleDirForPdf(active);
+    if (bundleDir) {
+      const extractUri = getExtractUri(bundleDir);
+      try {
+        await vscode.workspace.fs.stat(extractUri);
+        return extractUri;
+      } catch {
+        // fall through
+      }
+    }
+    const legacy = await legacyExtractUri(active);
+    if (legacy) {
+      return legacy;
+    }
+  }
+
   const metadataUri = getMetadataUri();
   const picked = await vscode.window.showOpenDialog({
     canSelectMany: false,
@@ -115,13 +154,51 @@ async function resolveMarkdownUri(uri?: vscode.Uri): Promise<vscode.Uri | undefi
   return picked?.[0];
 }
 
-function buildOutputUri(sourceUri: vscode.Uri, suffix: string): vscode.Uri {
+async function resolveTranslationOutput(
+  sourceUri: vscode.Uri,
+  suffix: string,
+): Promise<
+  | {
+      outUri: vscode.Uri;
+      pdfUri?: vscode.Uri;
+      bundleDir?: vscode.Uri;
+      manifest?: Awaited<ReturnType<typeof readManifest>>;
+      fileName: string;
+      suffixKey: string;
+    }
+  | undefined
+> {
+  const suffixKey = suffix.replace(/^\./, "");
+  const fileName = `${suffixKey}.md`;
+
+  const pdfUri = await findPdfForDocument(sourceUri);
+  const bundleDir = pdfUri ? await getBundleDirForPdf(pdfUri) : undefined;
+  if (bundleDir && sourceUri.fsPath.startsWith(bundleDir.fsPath)) {
+    const manifest = await readManifest(bundleDir);
+    if (!manifest) {
+      return undefined;
+    }
+    return {
+      outUri: getTranslationUri(bundleDir, suffixKey),
+      pdfUri,
+      bundleDir,
+      manifest,
+      fileName,
+      suffixKey,
+    };
+  }
+
+  return {
+    outUri: buildLegacyOutputUri(sourceUri, suffixKey),
+    fileName,
+    suffixKey,
+  };
+}
+
+function buildLegacyOutputUri(sourceUri: vscode.Uri, suffixKey: string): vscode.Uri {
   const ext = path.extname(sourceUri.fsPath);
   const base = path.basename(sourceUri.fsPath, ext);
-  const cleanSuffix = suffix.replace(/^\./, "");
-  const fileName = base.endsWith(`.${cleanSuffix}`)
-    ? `${base}${ext}`
-    : `${base}.${cleanSuffix}${ext}`;
+  const fileName = base.endsWith(`.${suffixKey}`) ? `${base}${ext}` : `${base}.${suffixKey}${ext}`;
   return vscode.Uri.joinPath(sourceUri, "..", fileName);
 }
 

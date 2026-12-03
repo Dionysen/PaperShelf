@@ -1,7 +1,16 @@
 import * as path from "path";
 import * as vscode from "vscode";
-import { getMetadataUriFor } from "../config";
 import { PaperItem } from "../library/PaperItem";
+import {
+  ASSETS_DIR,
+  ensureManifest,
+  EXTRACT_FILE,
+  getAssetsUri,
+  getExtractUri,
+  parseTitleFromMarkdown,
+  writeManifest,
+} from "../paper/bundle";
+import { setLastVariant } from "../paper/lastVariant";
 import { extractPdfText, formatExtractedMarkdown } from "../pdf/extractPdfText";
 
 /**
@@ -28,15 +37,15 @@ export async function extractPaper(item?: PaperItem | vscode.Uri): Promise<void>
 }
 
 async function runExtract(uri: vscode.Uri): Promise<void> {
-  const metadataUri = getMetadataUriFor(uri);
-  if (!metadataUri) {
+  const bundle = await ensureManifest(uri);
+  if (!bundle) {
     void vscode.window.showWarningMessage("PaperShelf: PDF must belong to an open workspace folder.");
     return;
   }
 
-  const stem = path.basename(uri.fsPath, path.extname(uri.fsPath));
-  const outUri = vscode.Uri.joinPath(metadataUri, `${stem}.md`);
-  const assetsUri = vscode.Uri.joinPath(metadataUri, stem);
+  const { bundleDir, manifest } = bundle;
+  const outUri = getExtractUri(bundleDir);
+  const assetsUri = getAssetsUri(bundleDir);
 
   await vscode.window.withProgress(
     {
@@ -45,12 +54,12 @@ async function runExtract(uri: vscode.Uri): Promise<void> {
     },
     async () => {
       try {
-        await vscode.workspace.fs.createDirectory(metadataUri);
+        await vscode.workspace.fs.createDirectory(bundleDir);
+        await vscode.workspace.fs.createDirectory(assetsUri);
 
         const bytes = await vscode.workspace.fs.readFile(uri);
         const extracted = await extractPdfText(bytes);
 
-        await vscode.workspace.fs.createDirectory(assetsUri);
         for (const figure of extracted.figures) {
           await vscode.workspace.fs.writeFile(
             vscode.Uri.joinPath(assetsUri, figure.fileName),
@@ -70,14 +79,21 @@ async function runExtract(uri: vscode.Uri): Promise<void> {
             source: figure.source,
             width: figure.width,
             height: figure.height,
-            relPath: `${stem}/${figure.fileName}`,
+            relPath: `${ASSETS_DIR}/${figure.fileName}`,
           })),
         });
 
         await vscode.workspace.fs.writeFile(outUri, Buffer.from(markdown, "utf8"));
 
+        manifest.extract = EXTRACT_FILE;
+        manifest.assetsDir = ASSETS_DIR;
+        manifest.extractedAt = new Date().toISOString();
+        manifest.title = parseTitleFromMarkdown(markdown) || extracted.info.title?.trim() || manifest.displayName;
+        await writeManifest(bundleDir, manifest);
+
         const doc = await vscode.workspace.openTextDocument(outUri);
         await vscode.window.showTextDocument(doc, { preview: false });
+        await setLastVariant(uri, "extract");
 
         const hasText = extracted.pages.some((page) => page.text.trim().length > 0);
         if (!hasText && extracted.figures.length === 0) {

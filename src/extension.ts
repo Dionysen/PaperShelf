@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { extractActivePaper, extractPaper } from "./commands/extractText";
-import { openPaper } from "./commands/openPaper";
+import { openPaperRemembered, openPaperVariant, switchActivePaperVariant } from "./commands/openPaperVariant";
 import { renameFromMetadata } from "./commands/renameFromMetadata";
 import {
   clearTranslateApiKeyCommand,
@@ -10,19 +10,29 @@ import { translateMarkdown } from "./commands/translateMarkdown";
 import { translateSelection } from "./commands/translateSelection";
 import { PaperLibraryProvider } from "./library/PaperLibraryProvider";
 import { PdfIndex } from "./library/PdfIndex";
+import { BundleIndex } from "./paper/BundleIndex";
+import { initLastVariantStore } from "./paper/lastVariant";
+import { registerPaperVariantTracking } from "./paper/trackVariant";
 import { initTranslateSecrets, migrateLegacyTranslateApiKey } from "./translate/secrets";
 
 export function activate(context: vscode.ExtensionContext): void {
   initTranslateSecrets(context.secrets);
   void migrateLegacyTranslateApiKey();
 
+  initLastVariantStore(context);
+  registerPaperVariantTracking(context);
   const pdfIndex = new PdfIndex();
-  const libraryProvider = new PaperLibraryProvider(pdfIndex);
+  const bundleIndex = new BundleIndex();
+  const libraryProvider = new PaperLibraryProvider(pdfIndex, bundleIndex);
 
   context.subscriptions.push(
     pdfIndex,
+    bundleIndex,
     vscode.window.registerTreeDataProvider("papershelf.library", libraryProvider),
-    vscode.commands.registerCommand("papershelf.refreshLibrary", () => void pdfIndex.rescanAll()),
+    vscode.commands.registerCommand("papershelf.refreshLibrary", () => {
+      void pdfIndex.rescanAll();
+      void bundleIndex.refreshAll();
+    }),
     vscode.commands.registerCommand("papershelf.library.showAsList", () =>
       void vscode.workspace
         .getConfiguration("papershelf")
@@ -38,7 +48,9 @@ export function activate(context: vscode.ExtensionContext): void {
         libraryProvider.refresh();
       }
     }),
-    vscode.commands.registerCommand("papershelf.openPaper", openPaper),
+    vscode.commands.registerCommand("papershelf.openPaper", openPaperRemembered),
+    vscode.commands.registerCommand("papershelf.openPaperAs", () => openPaperVariant(undefined, undefined, true)),
+    vscode.commands.registerCommand("papershelf.switchPaperVariant", switchActivePaperVariant),
     vscode.commands.registerCommand("papershelf.renameFromMetadata", renameFromMetadata),
     vscode.commands.registerCommand("papershelf.extractActivePaper", extractActivePaper),
     vscode.commands.registerCommand("papershelf.extractPaper", extractPaper),
