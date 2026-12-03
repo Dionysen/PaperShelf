@@ -1,15 +1,23 @@
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
 body {
   font-family: var(--vscode-font-family);
   font-size: var(--vscode-font-size);
   color: var(--vscode-foreground);
   background: var(--vscode-sideBar-background);
   margin: 0;
-  padding: 12px 14px 24px;
+  padding: 10px 12px 10px 14px;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
 }
 
 .empty {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 12px;
   line-height: 1.4;
   color: var(--vscode-descriptionForeground);
@@ -23,10 +31,28 @@ body {
   display: none !important;
 }
 
+.form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.form-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding-right: 2px;
+  margin-right: -2px;
+}
+
 .form fieldset {
   border: none;
-  margin: 0 0 12px;
-  padding: 0;
+  margin: 0;
+  padding: 0 2px 8px 0;
 }
 
 label {
@@ -62,8 +88,10 @@ input[readonly] {
 }
 
 textarea {
-  resize: vertical;
+  resize: none;
+  overflow-y: auto;
   min-height: 48px;
+  max-height: 140px;
 }
 
 .row {
@@ -73,13 +101,15 @@ textarea {
 }
 
 .actions {
+  flex-shrink: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 16px;
-  padding-top: 12px;
+  margin-top: 8px;
+  padding-top: 10px;
   border-top: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.35));
+  background: var(--vscode-sideBar-background);
 }
 
 button {
@@ -90,11 +120,6 @@ button {
   background: var(--vscode-button-secondaryBackground);
   color: var(--vscode-button-secondaryForeground);
   padding: 6px 12px;
-}
-
-button.primary {
-  background: var(--vscode-button-background);
-  color: var(--vscode-button-foreground);
 }
 
 button:hover {
@@ -110,4 +135,41 @@ button:hover {
   color: var(--vscode-descriptionForeground);
   flex: 1;
   min-width: 100%;
+}
+
+.form-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.form-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.form-scroll::-webkit-scrollbar-thumb {
+  background: var(--vscode-scrollbarSlider-background, rgba(128, 128, 128, 0.35));
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.form-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--vscode-scrollbarSlider-hoverBackground, rgba(128, 128, 128, 0.5));
+  background-clip: padding-box;
+}
+
+.form-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+textarea::-webkit-scrollbar {
+  width: 6px;
+}
+
+textarea::-webkit-scrollbar-thumb {
+  background: var(--vscode-scrollbarSlider-background, rgba(128, 128, 128, 0.35));
+  border-radius: 3px;
+}
+
+textarea::-webkit-scrollbar-corner {
+  background: transparent;
 }
