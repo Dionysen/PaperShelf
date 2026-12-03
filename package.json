@@ -4,6 +4,11 @@
   "description": "Manage research papers inside VS Code / Cursor: library, rename, extract, translate.",
   "version": "0.0.1",
   "publisher": "papershelf",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Dionysen/PaperShelf.git"
+  },
   "engines": {
     "vscode": "^1.95.0"
   },

@@ -4,6 +4,21 @@ Manage research papers inside VS Code / Cursor.
 
 Keeps PDF viewing to a dedicated viewer (e.g. `mathematic.vscode-pdf`). PaperShelf owns the library, rename, extract, and translation workflow.
 
+## Install (GitHub Release)
+
+Pushing a tag like `v0.1.0` makes CI package and publish a `.vsix`.
+
+```bash
+# Download the latest Release vsix (filename includes the version)
+gh release download -R Dionysen/PaperShelf -p "*.vsix" --clobber
+
+# VS Code / Cursor
+code --install-extension ./papershelf-*.vsix
+# or: cursor --install-extension ./papershelf-*.vsix
+```
+
+You can also download it from [Releases](https://github.com/Dionysen/PaperShelf/releases) and choose **Install from VSIX…** in the Extensions view.
+
 ## Status
 
 Skeleton (`0.0.1`):
@@ -28,6 +43,15 @@ npm run compile
 ```
 
 Then press **F5** (*Run Extension*) in this folder, or open a workspace that contains a `papers/` directory.
+
+## Release
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+GitHub Actions runs `npm run compile` → `vsce package` → creates a Release with the `.vsix`.
 
 ## Layout (planned)
 
