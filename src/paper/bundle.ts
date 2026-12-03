@@ -154,7 +154,8 @@ export async function resolveVariantUri(
       await vscode.workspace.fs.stat(extractUri);
       return extractUri;
     } catch {
-      return pdfUri;
+      const legacy = await legacyExtractUri(pdfUri);
+      return legacy ?? pdfUri;
     }
   }
 

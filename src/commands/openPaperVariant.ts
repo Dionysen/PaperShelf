@@ -3,6 +3,7 @@ import {
   findPdfForDocument,
   getExtractUri,
   getBundleDirForPdf,
+  legacyExtractUri,
   readManifest,
   resolveVariantUri,
   type LastVariantKey,
@@ -27,7 +28,7 @@ export async function openPaperRemembered(item?: PaperItem | vscode.Uri): Promis
 }
 
 export async function openPaperVariant(
-  pdfOrItem?: PaperItem | vscode.Uri,
+  pdfOrItem?: PaperItem | vscode.Uri | vscode.TreeItem,
   variant?: LastVariantKey,
   forcePick?: boolean,
 ): Promise<void> {
@@ -36,7 +37,9 @@ export async function openPaperVariant(
     const fromDoc = vscode.window.activeTextEditor?.document.uri;
     const resolved = fromDoc ? await findPdfForDocument(fromDoc) : undefined;
     if (!resolved) {
-      void vscode.window.showWarningMessage("PaperShelf: could not resolve a paper PDF.");
+      void vscode.window.showWarningMessage(
+        "PaperShelf: select a paper in the Library, or open its PDF / notes first.",
+      );
       return;
     }
     return openPaperVariant(resolved, variant, forcePick);
@@ -80,12 +83,23 @@ export async function switchActivePaperVariant(): Promise<void> {
   await openPaperVariant(pdfUri, undefined, true);
 }
 
-async function resolvePdfInput(item?: PaperItem | vscode.Uri): Promise<vscode.Uri | undefined> {
+async function resolvePdfInput(
+  item?: PaperItem | vscode.Uri | vscode.TreeItem,
+): Promise<vscode.Uri | undefined> {
   if (item instanceof PaperItem) {
     return item.uri;
   }
   if (item instanceof vscode.Uri) {
     return item.fsPath.toLowerCase().endsWith(".pdf") ? item : await findPdfForDocument(item);
+  }
+  if (item && typeof item === "object") {
+    const withUri = item as { uri?: vscode.Uri; resourceUri?: vscode.Uri };
+    const candidate = withUri.uri ?? withUri.resourceUri;
+    if (candidate instanceof vscode.Uri) {
+      return candidate.fsPath.toLowerCase().endsWith(".pdf")
+        ? candidate
+        : await findPdfForDocument(candidate);
+    }
   }
   return undefined;
 }
@@ -109,13 +123,21 @@ async function pickVariant(
     { label: "PDF (source)", variant: "pdf" },
   ];
 
+  let hasExtract = false;
   if (bundleDir) {
     try {
       await vscode.workspace.fs.stat(getExtractUri(bundleDir));
-      items.push({ label: "Extracted Markdown", description: "extract.md", variant: "extract" });
+      hasExtract = true;
     } catch {
-      // no extract
+      hasExtract = false;
     }
+  }
+  if (!hasExtract) {
+    const legacy = await legacyExtractUri(pdfUri);
+    hasExtract = Boolean(legacy);
+  }
+  if (hasExtract) {
+    items.push({ label: "Extracted Markdown", description: "extract.md", variant: "extract" });
   }
 
   if (manifest?.translations && bundleDir) {

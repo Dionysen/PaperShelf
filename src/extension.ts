@@ -49,7 +49,7 @@ export function activate(context: vscode.ExtensionContext): void {
       }
     }),
     vscode.commands.registerCommand("papershelf.openPaper", openPaperRemembered),
-    vscode.commands.registerCommand("papershelf.openPaperAs", () => openPaperVariant(undefined, undefined, true)),
+    vscode.commands.registerCommand("papershelf.openPaperAs", (item) => openPaperVariant(item, undefined, true)),
     vscode.commands.registerCommand("papershelf.switchPaperVariant", switchActivePaperVariant),
     vscode.commands.registerCommand("papershelf.renameFromMetadata", renameFromMetadata),
     vscode.commands.registerCommand("papershelf.extractActivePaper", extractActivePaper),
