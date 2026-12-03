@@ -18,6 +18,21 @@ import {
 import { translateMarkdown } from "./commands/translateMarkdown";
 import { translateSelection } from "./commands/translateSelection";
 import {
+  applySmartCollectionCommand,
+  attachBibliography,
+  copyPaperBibTeX,
+  copyPaperCitation,
+  deleteSmartCollectionCommand,
+  editPaperMetadataCommand,
+  exportLibraryBibTeX,
+  exportLibraryRis,
+  findDuplicatePapersCommand,
+  saveSmartCollectionCommand,
+  setRatingCommand,
+  setReadStatusCommand,
+  toggleFavoriteCommand,
+} from "./commands/bibliography";
+import {
   attachLibraryOrganize,
   libraryClearSearchCommand,
   libraryFilterByTagCommand,
@@ -42,6 +57,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const bundleIndex = new BundleIndex();
   const libraryProvider = new PaperLibraryProvider(pdfIndex, bundleIndex, context);
   attachLibraryOrganize({ provider: libraryProvider, index: bundleIndex });
+  attachBibliography({ pdfIndex, bundleIndex, libraryProvider, context });
 
   const libraryTreeView = vscode.window.createTreeView("papershelf.library", {
     treeDataProvider: libraryProvider,
@@ -86,6 +102,18 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("papershelf.library.filterByTag", libraryFilterByTagCommand),
     vscode.commands.registerCommand("papershelf.setPaperCategory", setPaperCategoryCommand),
     vscode.commands.registerCommand("papershelf.setPaperTags", setPaperTagsCommand),
+    vscode.commands.registerCommand("papershelf.exportLibraryBibTeX", exportLibraryBibTeX),
+    vscode.commands.registerCommand("papershelf.exportLibraryRis", exportLibraryRis),
+    vscode.commands.registerCommand("papershelf.copyPaperBibTeX", copyPaperBibTeX),
+    vscode.commands.registerCommand("papershelf.copyCitation", copyPaperCitation),
+    vscode.commands.registerCommand("papershelf.findDuplicatePapers", findDuplicatePapersCommand),
+    vscode.commands.registerCommand("papershelf.saveSmartCollection", saveSmartCollectionCommand),
+    vscode.commands.registerCommand("papershelf.applySmartCollection", applySmartCollectionCommand),
+    vscode.commands.registerCommand("papershelf.deleteSmartCollection", deleteSmartCollectionCommand),
+    vscode.commands.registerCommand("papershelf.setReadStatus", setReadStatusCommand),
+    vscode.commands.registerCommand("papershelf.setRating", setRatingCommand),
+    vscode.commands.registerCommand("papershelf.toggleFavorite", toggleFavoriteCommand),
+    vscode.commands.registerCommand("papershelf.editPaperMetadata", editPaperMetadataCommand),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (
         e.affectsConfiguration("papershelf.library.displayMode") ||

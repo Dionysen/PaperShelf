@@ -27,7 +27,23 @@ export interface PaperManifest {
   authors?: string;
   keywords?: string[];
   year?: string;
+  doi?: string;
+  journal?: string;
+  volume?: string;
+  issue?: string;
+  pages?: string;
+  publisher?: string;
+  url?: string;
+  abstract?: string;
+  citeKey?: string;
+  addedAt?: string;
+  modifiedAt?: string;
+  readStatus?: "unread" | "reading" | "read";
+  rating?: number;
+  favorite?: boolean;
 }
+
+export type ReadStatus = NonNullable<PaperManifest["readStatus"]>;
 
 /** Saved in workspaceState: `pdf` | `extract` | language file suffix e.g. `zh`. */
 export type LastVariantKey = "pdf" | "extract" | string;
@@ -131,12 +147,16 @@ export async function ensureManifest(pdfUri: vscode.Uri): Promise<
     return { bundleDir, manifest: existing, workspaceFolder: folder };
   }
 
+  const now = new Date().toISOString();
   const manifest: PaperManifest = {
     version: 1,
     id,
     pdf: rel,
     displayName: path.basename(pdfUri.fsPath, path.extname(pdfUri.fsPath)),
     assetsDir: ASSETS_DIR,
+    addedAt: now,
+    modifiedAt: now,
+    readStatus: "unread",
   };
   await writeManifest(bundleDir, manifest);
   return { bundleDir, manifest, workspaceFolder: folder };
@@ -262,6 +282,18 @@ export interface BundleSummary {
   authors?: string;
   keywords: string[];
   year?: string;
+  doi?: string;
+  journal?: string;
+  volume?: string;
+  issue?: string;
+  pages?: string;
+  abstract?: string;
+  citeKey?: string;
+  addedAt?: string;
+  modifiedAt?: string;
+  readStatus?: ReadStatus;
+  rating?: number;
+  favorite?: boolean;
 }
 
 export function parseTitleFromMarkdown(markdown: string): string | undefined {
@@ -354,16 +386,55 @@ export async function summarizeBundle(bundleDir: vscode.Uri): Promise<BundleSumm
     }
   }
 
-  return {
+  return summaryFromManifest(manifest, {
     hasExtract,
     translationSuffixes,
     title,
+  });
+}
+
+export function summaryFromManifest(
+  manifest: PaperManifest | undefined,
+  base: Pick<BundleSummary, "hasExtract" | "translationSuffixes" | "title">,
+): BundleSummary {
+  return {
+    ...base,
     category: manifest?.category?.trim() || undefined,
     tags: normalizeTags(manifest?.tags),
     authors: manifest?.authors?.trim() || undefined,
     keywords: manifest?.keywords ?? [],
     year: manifest?.year?.trim() || undefined,
+    doi: manifest?.doi?.trim() || undefined,
+    journal: manifest?.journal?.trim() || undefined,
+    volume: manifest?.volume?.trim(),
+    issue: manifest?.issue?.trim(),
+    pages: manifest?.pages?.trim(),
+    abstract: manifest?.abstract?.trim(),
+    citeKey: manifest?.citeKey?.trim() || undefined,
+    addedAt: manifest?.addedAt,
+    modifiedAt: manifest?.modifiedAt,
+    readStatus: manifest?.readStatus,
+    rating: clampRating(manifest?.rating),
+    favorite: manifest?.favorite === true,
   };
+}
+
+export function clampRating(value: number | undefined): number | undefined {
+  if (value === undefined || Number.isNaN(value)) {
+    return undefined;
+  }
+  const n = Math.round(value);
+  if (n < 0) {
+    return 0;
+  }
+  if (n > 5) {
+    return 5;
+  }
+  return n;
+}
+
+export function touchManifestModified(manifest: PaperManifest): void {
+  manifest.modifiedAt = new Date().toISOString();
 }
 
 export function normalizeTags(tags: string[] | undefined): string[] {
@@ -389,7 +460,7 @@ export function normalizeTags(tags: string[] | undefined): string[] {
 
 export function applyPaperInfoToManifest(
   manifest: PaperManifest,
-  info: { title?: string; authors?: string; keywords?: string[] },
+  info: { title?: string; authors?: string; keywords?: string[]; abstract?: string },
 ): void {
   if (info.title?.trim()) {
     manifest.title = info.title.trim();
@@ -400,6 +471,11 @@ export function applyPaperInfoToManifest(
   if (info.keywords?.length) {
     manifest.keywords = info.keywords.map((k) => k.trim()).filter(Boolean);
   }
+  const abs = info.abstract?.trim();
+  if (abs) {
+    manifest.abstract = abs;
+  }
+  touchManifestModified(manifest);
 }
 
 export function formatBundleDescription(summary: BundleSummary | undefined): string | undefined {

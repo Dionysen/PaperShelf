@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
-import { getLibraryDisplayMode, getLibraryGroupBy } from "../config";
+import { getConfig, getLibraryDisplayMode, getLibraryGroupBy } from "../config";
 import { CategoryItem, FolderItem, UNCATEGORIZED_KEY, WorkspaceRootItem } from "./LibraryItems";
+import { sortPapers } from "./librarySort";
 import { EMPTY_LIBRARY_QUERY, type LibraryQuery, paperMatchesQuery } from "./libraryQuery";
 import { BundleIndex } from "../paper/BundleIndex";
 import { legacyExtractUri } from "../paper/bundle";
@@ -42,7 +43,9 @@ export class PaperLibraryProvider implements vscode.TreeDataProvider<vscode.Tree
   }
 
   clearQuery(): void {
-    this.setQuery({ text: "", category: undefined, tag: undefined });
+    this.query = { ...EMPTY_LIBRARY_QUERY };
+    void this.context?.workspaceState.update(QUERY_STORAGE_KEY, this.query);
+    this.refresh();
   }
 
   refresh(): void {
@@ -155,9 +158,21 @@ export class PaperLibraryProvider implements vscode.TreeDataProvider<vscode.Tree
 
   private filterPdfs(pdfs: IndexedPdf[], skipCategoryScope = false): IndexedPdf[] {
     const scoped = skipCategoryScope ? { ...this.query, category: undefined } : this.query;
-    return pdfs.filter((pdf) =>
+    const filtered = pdfs.filter((pdf) =>
       paperMatchesQuery(pdf, this.bundleIndex.getSummary(pdf.uri), scoped),
     );
+    return this.sortPdfList(filtered);
+  }
+
+  private sortPdfList(pdfs: IndexedPdf[]): IndexedPdf[] {
+    const { librarySortKey, librarySortDirection } = getConfig();
+    const sortable = pdfs.map((pdf) => ({
+      relativePath: pdf.relativePath,
+      summary: this.bundleIndex.getSummary(pdf.uri),
+      pdf,
+    }));
+    const sorted = sortPapers(sortable, librarySortKey, librarySortDirection);
+    return sorted.map((row) => row.pdf);
   }
 
   private async childrenAt(

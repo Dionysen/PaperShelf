@@ -74,6 +74,50 @@
         "title": "PaperShelf: Set Tags"
       },
       {
+        "command": "papershelf.exportLibraryBibTeX",
+        "title": "PaperShelf: Export Library (BibTeX)"
+      },
+      {
+        "command": "papershelf.exportLibraryRis",
+        "title": "PaperShelf: Export Library (RIS)"
+      },
+      {
+        "command": "papershelf.copyPaperBibTeX",
+        "title": "PaperShelf: Copy BibTeX"
+      },
+      {
+        "command": "papershelf.copyCitation",
+        "title": "PaperShelf: Copy Citation"
+      },
+      {
+        "command": "papershelf.findDuplicatePapers",
+        "title": "PaperShelf: Find Duplicate Papers"
+      },
+      {
+        "command": "papershelf.saveSmartCollection",
+        "title": "PaperShelf: Save Smart Collection"
+      },
+      {
+        "command": "papershelf.applySmartCollection",
+        "title": "PaperShelf: Apply Smart Collection"
+      },
+      {
+        "command": "papershelf.setReadStatus",
+        "title": "PaperShelf: Set Reading Status"
+      },
+      {
+        "command": "papershelf.setRating",
+        "title": "PaperShelf: Set Rating"
+      },
+      {
+        "command": "papershelf.toggleFavorite",
+        "title": "PaperShelf: Toggle Favorite"
+      },
+      {
+        "command": "papershelf.editPaperMetadata",
+        "title": "PaperShelf: Edit Bibliographic Metadata"
+      },
+      {
         "command": "papershelf.openPaper",
         "title": "PaperShelf: Open Paper (remembered)"
       },
@@ -263,6 +307,46 @@
           "group": "2_organize@2"
         },
         {
+          "command": "papershelf.copyCitation",
+          "when": "view == papershelf.library && viewItem =~ /^paper(,|$)/",
+          "group": "3_cite@1"
+        },
+        {
+          "command": "papershelf.copyPaperBibTeX",
+          "when": "view == papershelf.library && viewItem =~ /^paper(,|$)/",
+          "group": "3_cite@2"
+        },
+        {
+          "command": "papershelf.editPaperMetadata",
+          "when": "view == papershelf.library && viewItem =~ /^paper(,|$)/",
+          "group": "3_cite@3"
+        },
+        {
+          "command": "papershelf.setReadStatus",
+          "when": "view == papershelf.library && viewItem =~ /^paper(,|$)/",
+          "group": "4_status@1"
+        },
+        {
+          "command": "papershelf.setRating",
+          "when": "view == papershelf.library && viewItem =~ /^paper(,|$)/",
+          "group": "4_status@2"
+        },
+        {
+          "command": "papershelf.toggleFavorite",
+          "when": "view == papershelf.library && viewItem =~ /^paper(,|$)/",
+          "group": "4_status@3"
+        },
+        {
+          "command": "papershelf.exportLibraryBibTeX",
+          "when": "view == papershelf.library",
+          "group": "navigation@4"
+        },
+        {
+          "command": "papershelf.findDuplicatePapers",
+          "when": "view == papershelf.library",
+          "group": "navigation@4"
+        },
+        {
           "submenu": "papershelf.openPaperAs",
           "when": "view == papershelf.library && viewItem == paper",
           "group": "navigation"
@@ -393,6 +477,18 @@
             "default": "folder",
             "description": "Group papers by workspace folder tree or by user-defined category."
           },
+          "papershelf.library.sortKey": {
+            "type": "string",
+            "enum": ["title", "year", "author", "rating", "added", "modified"],
+            "default": "title",
+            "description": "Sort key for library lists."
+          },
+          "papershelf.library.sortDirection": {
+            "type": "string",
+            "enum": ["asc", "desc"],
+            "default": "asc",
+            "description": "Sort direction for library lists."
+          },
           "papershelf.library.exclude": {
             "type": "string",
             "default": "**/{node_modules,.git,out,dist,build,.venv,.cache,.lit,vendor}/**",
@@ -484,6 +580,7 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "lint": "tsc -p ./ --noEmit",
+    "test": "npm run compile && node --test out/**/*.test.js",
     "package": "vsce package"
   },
   "devDependencies": {

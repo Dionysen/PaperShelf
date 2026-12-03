@@ -10,6 +10,7 @@ import {
   parseTitleFromMarkdown,
   writeManifest,
 } from "../paper/bundle";
+import { generateCiteKey } from "../metadata/citeKey";
 import { maybeRenamePdfAfterExtract } from "../paper/renamePdfByTitle";
 import { setLastVariant } from "../paper/lastVariant";
 import { extractPdfText, formatExtractedMarkdown } from "../pdf/extractPdfText";
@@ -108,7 +109,15 @@ async function runExtract(uri: vscode.Uri): Promise<void> {
           title,
           authors: extracted.info.authors,
           keywords: extracted.info.keywords,
+          abstract: extracted.info.abstract ?? extracted.info.simpleSummary,
         });
+        if (!manifest.citeKey?.trim()) {
+          manifest.citeKey = generateCiteKey({
+            authors: manifest.authors,
+            year: manifest.year,
+            title: manifest.title,
+          });
+        }
         await writeManifest(bundleDir, manifest);
 
         const doc = await vscode.workspace.openTextDocument(outUri);

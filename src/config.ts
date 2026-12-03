@@ -3,6 +3,7 @@ import * as vscode from "vscode";
 
 export type LibraryDisplayMode = "list" | "tree";
 export type LibraryGroupBy = "folder" | "category";
+export type LibrarySortKey = "title" | "year" | "author" | "rating" | "added" | "modified";
 
 export interface PaperShelfConfig {
   libraryPath: string;
@@ -10,6 +11,8 @@ export interface PaperShelfConfig {
   renamePattern: string;
   libraryDisplayMode: LibraryDisplayMode;
   libraryGroupBy: LibraryGroupBy;
+  librarySortKey: LibrarySortKey;
+  librarySortDirection: "asc" | "desc";
   libraryExclude: string;
   extractRenamePdfToTitle: boolean;
   extractMaxPdfBasenameLength: number;
@@ -26,6 +29,8 @@ export function getConfig(scope?: vscode.Uri): PaperShelfConfig {
     renamePattern: config.get<string>("renamePattern", "{author}{year}_{title}"),
     libraryDisplayMode: config.get<LibraryDisplayMode>("library.displayMode", "tree"),
     libraryGroupBy: config.get<LibraryGroupBy>("library.groupBy", "folder"),
+    librarySortKey: config.get<LibrarySortKey>("library.sortKey", "title"),
+    librarySortDirection: config.get<"asc" | "desc">("library.sortDirection", "asc"),
     libraryExclude: config.get<string>("library.exclude", DEFAULT_LIBRARY_EXCLUDE),
     extractRenamePdfToTitle: config.get<boolean>("extract.renamePdfToTitle", true),
     extractMaxPdfBasenameLength: config.get<number>("extract.maxPdfBasenameLength", 80),

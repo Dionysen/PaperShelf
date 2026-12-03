@@ -6,6 +6,7 @@ import {
   ensureManifest,
   getBundleDirForPdf,
   normalizeTags,
+  touchManifestModified,
   writeManifest,
 } from "../paper/bundle";
 
@@ -99,6 +100,7 @@ export async function setPaperCategoryCommand(item?: PaperItem | vscode.Uri): Pr
   }
 
   bundle.manifest.category = next || undefined;
+  touchManifestModified(bundle.manifest);
   await writeManifest(bundle.bundleDir, bundle.manifest);
   await bundleIndex?.refreshAll();
   libraryProvider?.refresh();
@@ -159,6 +161,7 @@ export async function setPaperTagsCommand(item?: PaperItem | vscode.Uri): Promis
   }
 
   bundle.manifest.tags = normalizeTags(tags);
+  touchManifestModified(bundle.manifest);
   await writeManifest(bundle.bundleDir, bundle.manifest);
   await bundleIndex?.refreshAll();
   libraryProvider?.refresh();
