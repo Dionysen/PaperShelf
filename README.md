@@ -23,7 +23,7 @@ You can also download it from [Releases](https://github.com/Dionysen/PaperShelf/
 
 Skeleton (`0.0.1`):
 
-- Activity bar **Library** view (lists `papers/*.pdf`)
+- Activity bar **Library**: recursive `**/*.pdf` per workspace root (cached index + file watchers); multi-root = one block each; **list** or **tree** via view title
 - **Extract Active Paper** / **Extract Paper…**: PDF → `papers/.lit/<name>.md`
   - metadata: title / authors / affiliations / correspondence / simple summary / abstract / keywords
   - PDF outline → `## Contents` nested list; matching sections promoted to `##` / `###`

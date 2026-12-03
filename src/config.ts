@@ -1,19 +1,36 @@
 import * as path from "path";
 import * as vscode from "vscode";
 
+export type LibraryDisplayMode = "list" | "tree";
+
 export interface PaperShelfConfig {
   libraryPath: string;
   metadataDir: string;
   renamePattern: string;
+  libraryDisplayMode: LibraryDisplayMode;
+  libraryExclude: string;
 }
 
-export function getConfig(): PaperShelfConfig {
-  const config = vscode.workspace.getConfiguration("papershelf");
+const DEFAULT_LIBRARY_EXCLUDE =
+  "**/{node_modules,.git,out,dist,build,.venv,.cache,.lit,vendor}/**";
+
+export function getConfig(scope?: vscode.Uri): PaperShelfConfig {
+  const config = vscode.workspace.getConfiguration("papershelf", scope);
   return {
     libraryPath: config.get<string>("libraryPath", "papers"),
     metadataDir: config.get<string>("metadataDir", "papers/.lit"),
     renamePattern: config.get<string>("renamePattern", "{author}{year}_{title}"),
+    libraryDisplayMode: config.get<LibraryDisplayMode>("library.displayMode", "tree"),
+    libraryExclude: config.get<string>("library.exclude", DEFAULT_LIBRARY_EXCLUDE),
   };
+}
+
+export function getLibraryDisplayMode(): LibraryDisplayMode {
+  return getConfig().libraryDisplayMode;
+}
+
+export function getLibraryExcludeGlob(scope?: vscode.Uri): string {
+  return getConfig(scope).libraryExclude;
 }
 
 export function getWorkspaceRoot(): vscode.Uri | undefined {
@@ -32,8 +49,28 @@ export function getLibraryUri(): vscode.Uri | undefined {
   return resolveWorkspacePath(getConfig().libraryPath);
 }
 
+export function getWorkspaceFolderFor(uri: vscode.Uri): vscode.WorkspaceFolder | undefined {
+  return vscode.workspace.getWorkspaceFolder(uri);
+}
+
 export function getMetadataUri(): vscode.Uri | undefined {
-  return resolveWorkspacePath(getConfig().metadataDir);
+  const root = getWorkspaceRoot();
+  if (!root) {
+    return undefined;
+  }
+  return getMetadataUriFor(root);
+}
+
+/** Metadata output directory for a file (or folder) inside a workspace root. */
+export function getMetadataUriFor(target: vscode.Uri): vscode.Uri | undefined {
+  const wsFolder =
+    vscode.workspace.getWorkspaceFolder(target) ??
+    (vscode.workspace.workspaceFolders?.length === 1 ? vscode.workspace.workspaceFolders[0] : undefined);
+  if (!wsFolder) {
+    return undefined;
+  }
+  const { metadataDir } = getConfig(wsFolder.uri);
+  return vscode.Uri.joinPath(wsFolder.uri, ...metadataDir.split(/[/\\]+/).filter(Boolean));
 }
 
 export function toPosixRelative(from: vscode.Uri, file: vscode.Uri): string {

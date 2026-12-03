@@ -31,6 +31,16 @@
         "icon": "$(refresh)"
       },
       {
+        "command": "papershelf.library.showAsList",
+        "title": "PaperShelf: Library as List",
+        "icon": "$(list-flat)"
+      },
+      {
+        "command": "papershelf.library.showAsTree",
+        "title": "PaperShelf: Library as Tree",
+        "icon": "$(list-tree)"
+      },
+      {
         "command": "papershelf.openPaper",
         "title": "PaperShelf: Open Paper"
       },
@@ -86,6 +96,16 @@
           "command": "papershelf.refreshLibrary",
           "when": "view == papershelf.library",
           "group": "navigation"
+        },
+        {
+          "command": "papershelf.library.showAsList",
+          "when": "view == papershelf.library && config.papershelf.library.displayMode != list",
+          "group": "navigation@1"
+        },
+        {
+          "command": "papershelf.library.showAsTree",
+          "when": "view == papershelf.library && config.papershelf.library.displayMode != tree",
+          "group": "navigation@1"
         }
       ],
       "view/item/context": [
@@ -145,7 +165,7 @@
           "papershelf.libraryPath": {
             "type": "string",
             "default": "papers",
-            "description": "Workspace-relative folder that holds PDF papers."
+            "description": "Legacy setting; the library view indexes all workspace PDFs. Still referenced in older docs."
           },
           "papershelf.metadataDir": {
             "type": "string",
@@ -156,6 +176,17 @@
             "type": "string",
             "default": "{author}{year}_{title}",
             "description": "Filename pattern for rename. Tokens: {author}, {year}, {title}, {doi}."
+          },
+          "papershelf.library.displayMode": {
+            "type": "string",
+            "enum": ["list", "tree"],
+            "default": "tree",
+            "description": "Library sidebar: flat list per workspace root, or folder tree."
+          },
+          "papershelf.library.exclude": {
+            "type": "string",
+            "default": "**/{node_modules,.git,out,dist,build,.venv,.cache,.lit,vendor}/**",
+            "description": "Glob exclude for workspace PDF index scan (same rules as search exclude)."
           }
         }
       },

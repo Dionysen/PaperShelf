@@ -1,6 +1,6 @@
 import * as path from "path";
 import * as vscode from "vscode";
-import { getMetadataUri } from "../config";
+import { getMetadataUriFor } from "../config";
 import { PaperItem } from "../library/PaperItem";
 import { extractPdfText, formatExtractedMarkdown } from "../pdf/extractPdfText";
 
@@ -28,9 +28,9 @@ export async function extractPaper(item?: PaperItem | vscode.Uri): Promise<void>
 }
 
 async function runExtract(uri: vscode.Uri): Promise<void> {
-  const metadataUri = getMetadataUri();
+  const metadataUri = getMetadataUriFor(uri);
   if (!metadataUri) {
-    void vscode.window.showWarningMessage("PaperShelf: open a workspace folder first.");
+    void vscode.window.showWarningMessage("PaperShelf: PDF must belong to an open workspace folder.");
     return;
   }
 
