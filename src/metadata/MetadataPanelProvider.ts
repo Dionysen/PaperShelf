@@ -85,13 +85,7 @@ export class MetadataPanelProvider implements vscode.WebviewViewProvider {
       type: "state",
       payload: {
         pdfKey: ctx.pdfKey,
-        pdfRelativePath: ctx.pdfRelativePath,
-        documentLabel: ctx.documentLabel,
         fields: manifestToPanelFields(manifest),
-        hydratedNote:
-          summary?.hasExtract && !manifest.doi
-            ? "标题/作者/关键词已从提取稿补全；DOI/期刊等需在 manifest 中填写或 Fetch DOI。"
-            : undefined,
       },
     });
   }
@@ -167,8 +161,6 @@ export class MetadataPanelProvider implements vscode.WebviewViewProvider {
       type: "state",
       payload: {
         pdfKey: ctx.pdfKey,
-        pdfRelativePath: ctx.pdfRelativePath,
-        documentLabel: ctx.documentLabel,
         fields: manifestToPanelFields(manifest),
         resync: true,
       },

@@ -8,21 +8,15 @@ body {
   box-sizing: border-box;
 }
 
-.header h1 {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin: 0 0 6px;
-  color: var(--vscode-sideBarTitle-foreground);
-}
-
-.context {
+.empty {
   margin: 0 0 12px;
   font-size: 12px;
   line-height: 1.4;
   color: var(--vscode-descriptionForeground);
-  word-break: break-word;
+}
+
+.empty.hidden {
+  display: none;
 }
 
 .hidden {
@@ -33,12 +27,6 @@ body {
   border: none;
   margin: 0 0 12px;
   padding: 0;
-}
-
-.form fieldset.readonly {
-  margin-bottom: 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.35));
 }
 
 label {

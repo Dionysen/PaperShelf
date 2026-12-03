@@ -8,19 +8,9 @@
   <title>Paper Metadata</title>
 </head>
 <body>
-  <header class="header">
-    <h1>Metadata</h1>
-    <p id="context" class="context">Open a paper PDF or its Markdown variant.</p>
-  </header>
+  <p id="empty" class="empty">Open a paper PDF or its Markdown variant.</p>
 
   <form id="form" class="form hidden">
-    <fieldset class="readonly">
-      <label>PDF</label>
-      <input id="pdfPath" type="text" readonly />
-      <label>Open document</label>
-      <input id="docLabel" type="text" readonly />
-    </fieldset>
-
     <fieldset>
       <label for="title">Title</label>
       <input id="title" name="title" type="text" />
@@ -107,7 +97,6 @@
     </fieldset>
 
     <footer class="actions">
-      <button type="submit" class="primary">Save</button>
       <button type="button" id="reload">Reload</button>
       <button type="button" id="fetchDoi">Fetch DOI</button>
       <span id="status" class="status"></span>
@@ -117,7 +106,7 @@
   <script nonce="{{nonce}}">
     const vscode = acquireVsCodeApi();
     const form = document.getElementById("form");
-    const context = document.getElementById("context");
+    const empty = document.getElementById("empty");
     const status = document.getElementById("status");
     let pdfKey = "";
     let dirty = false;
@@ -168,28 +157,27 @@
       if (msg.type === "state") {
         if (!msg.payload) {
           form.classList.add("hidden");
-          context.textContent = "No paper linked to the active editor. Open a PDF or bundle Markdown.";
+          empty.classList.remove("hidden");
+          empty.textContent = "No paper linked to the active editor.";
           pdfKey = "";
           return;
         }
+        empty.classList.add("hidden");
         form.classList.remove("hidden");
         pdfKey = msg.payload.pdfKey;
-        context.textContent = msg.payload.documentLabel + " · " + msg.payload.pdfRelativePath;
-        document.getElementById("pdfPath").value = msg.payload.pdfRelativePath;
-        document.getElementById("docLabel").value = msg.payload.documentLabel;
         if (msg.payload.resync && (dirty || editing)) {
           return;
         }
         fillFields(msg.payload.fields);
         dirty = false;
-        if (msg.payload.hydratedNote) {
-          status.textContent = msg.payload.hydratedNote;
-        } else {
-          status.textContent = "";
-        }
+        status.textContent = "";
       }
-      if (msg.type === "saved") {
-        status.textContent = msg.auto ? "已自动保存" : (msg.message || "Saved.");
+      if (msg.type === "saved" && !msg.auto) {
+        status.textContent = msg.message || "";
+      }
+      if (msg.type === "saved" && msg.auto) {
+        status.textContent = "";
+        status.classList.remove("error");
       }
       if (msg.type === "error") {
         status.textContent = msg.message || "Error.";
@@ -217,18 +205,7 @@
       dirty = true;
       scheduleAutoSave();
     });
-
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (!pdfKey) {
-        return;
-      }
-      dirty = false;
-      if (saveTimer) {
-        clearTimeout(saveTimer);
-      }
-      vscode.postMessage({ type: "save", pdfKey, fields: collectFields(), auto: false });
-    });
+    form.addEventListener("submit", (e) => e.preventDefault());
 
     document.getElementById("reload").addEventListener("click", () => {
       vscode.postMessage({ type: "reload" });
