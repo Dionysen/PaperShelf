@@ -36,6 +36,7 @@ Skeleton (`0.0.1`):
 - Settings split into **Basic** / **AI**; API key via **Set Translate API Key** (SecretStorage, masked input)
 - **Library (Zotero-like)**: categories, tags, favorites, ratings, read status; search & smart collections; sort; duplicate detection (DOI/title)
 - **Export / cite**: BibTeX & RIS library export; copy APA/IEEE citation & per-paper BibTeX; cite keys in `manifest.json`
+- **Import / enrich**: import `.bib` / `.ris` into matching PDFs (cite key, DOI, title, `file` field); **CrossRef DOI** metadata fetch per paper
 - **Tests**: `npm test` (Node test runner, pure logic modules)
 - Commands (stubs): rename from metadata
 

@@ -118,6 +118,14 @@
         "title": "PaperShelf: Edit Bibliographic Metadata"
       },
       {
+        "command": "papershelf.importBibliography",
+        "title": "PaperShelf: Import Bibliography (BibTeX / RIS)"
+      },
+      {
+        "command": "papershelf.fetchDoiMetadata",
+        "title": "PaperShelf: Fetch Metadata from DOI (CrossRef)"
+      },
+      {
         "command": "papershelf.openPaper",
         "title": "PaperShelf: Open Paper (remembered)"
       },
@@ -345,6 +353,16 @@
           "command": "papershelf.findDuplicatePapers",
           "when": "view == papershelf.library",
           "group": "navigation@4"
+        },
+        {
+          "command": "papershelf.importBibliography",
+          "when": "view == papershelf.library",
+          "group": "navigation@4"
+        },
+        {
+          "command": "papershelf.fetchDoiMetadata",
+          "when": "view == papershelf.library && viewItem =~ /^paper(,|$)/",
+          "group": "3_cite@4"
         },
         {
           "submenu": "papershelf.openPaperAs",

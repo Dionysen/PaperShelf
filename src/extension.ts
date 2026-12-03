@@ -33,6 +33,11 @@ import {
   toggleFavoriteCommand,
 } from "./commands/bibliography";
 import {
+  attachImportBibliography,
+  fetchDoiMetadataCommand,
+  importBibliographyFileCommand,
+} from "./commands/importBibliography";
+import {
   attachLibraryOrganize,
   libraryClearSearchCommand,
   libraryFilterByTagCommand,
@@ -58,6 +63,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const libraryProvider = new PaperLibraryProvider(pdfIndex, bundleIndex, context);
   attachLibraryOrganize({ provider: libraryProvider, index: bundleIndex });
   attachBibliography({ pdfIndex, bundleIndex, libraryProvider, context });
+  attachImportBibliography({ pdfIndex, bundleIndex, libraryProvider });
 
   const libraryTreeView = vscode.window.createTreeView("papershelf.library", {
     treeDataProvider: libraryProvider,
@@ -114,6 +120,8 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("papershelf.setRating", setRatingCommand),
     vscode.commands.registerCommand("papershelf.toggleFavorite", toggleFavoriteCommand),
     vscode.commands.registerCommand("papershelf.editPaperMetadata", editPaperMetadataCommand),
+    vscode.commands.registerCommand("papershelf.importBibliography", importBibliographyFileCommand),
+    vscode.commands.registerCommand("papershelf.fetchDoiMetadata", fetchDoiMetadataCommand),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (
         e.affectsConfiguration("papershelf.library.displayMode") ||
